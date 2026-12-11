@@ -486,6 +486,17 @@
     overflow: hidden;
   }
 
+  @media (width >= 1024px) {
+    /* El plano ocupa todo el alto visible y se queda fijo al desplazar la página. */
+    .drawing {
+      position: sticky;
+      top: var(--sp-16);
+      align-self: start;
+      height: calc(100dvh - 4rem - 2 * var(--sp-16));
+      min-height: 26rem;
+    }
+  }
+
   .stale {
     padding: var(--sp-4) var(--sp-12);
     background: var(--warning-bg);

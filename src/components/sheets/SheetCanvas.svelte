@@ -67,9 +67,22 @@
 
   const minBoardWidth = 240;
   const svgMargins = SHEET_PADDING_PX + SHEET_GUTTER_PX;
-  const fitBoardWidth = $derived(
-    Math.max(minBoardWidth, viewportWidth - 32 - svgMargins),
-  );
+  // Título del tablero y su separación, por encima del SVG.
+  const sheetHeaderPx = 40;
+  const fitBoardWidth = $derived.by(() => {
+    const byWidth = viewportWidth - 32 - svgMargins;
+    const tallest = drawings.reduce(
+      (max, { board }) => Math.max(max, board.height),
+      0,
+    );
+    // Que el tablero más alto quepa entero en el alto visible, sin scroll.
+    const byHeight =
+      tallest && widest
+        ? ((viewportHeight - 32 - svgMargins - sheetHeaderPx) * widest) /
+          tallest
+        : byWidth;
+    return Math.max(minBoardWidth, Math.min(byWidth, byHeight));
+  });
   const minZoom = $derived(minBoardWidth / fitBoardWidth);
   const currentZoom = $derived(Math.max(minZoom, zoom));
   const format = $derived(measurementFormat(settings));
@@ -507,6 +520,7 @@
     min-height: 23rem;
     max-height: calc(100dvh - 11rem);
     overflow: auto;
+    scrollbar-gutter: stable;
     padding: var(--sp-16);
     --grid-major-step: calc(var(--grid-step) * 5);
     color: var(--bp-ink);
@@ -587,8 +601,8 @@
   }
   @media (width >= 1024px) {
     .viewport {
-      flex: none;
-      height: min(calc(100dvh - 11rem), 68dvh);
+      min-height: 0;
+      max-height: none;
     }
   }
   @media (width < 768px) {
