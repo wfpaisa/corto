@@ -471,6 +471,7 @@
             }}
           >
             <title>{name}</title>
+            <rect class="piece-base" width={rect.width} height={rect.height} />
             <rect class="piece-fill" width={rect.width} height={rect.height} />
             {#if grain && panel.grain !== "none"}
               <rect
@@ -637,6 +638,9 @@
   }
   .piece-hit:focus {
     outline: none;
+  }
+  .piece-base {
+    fill: var(--bp-piece-base);
   }
   .piece-fill {
     fill: var(--bp-piece);

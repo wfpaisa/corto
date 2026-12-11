@@ -45,7 +45,9 @@
   --bp-tint-lightness: 0.7;
   --bp-tint-chroma: 0.12;
   --bp-tint-alpha: 0.3;
-  --bp-piece: rgb(255 255 255 / 0.82);
+  /* Fondo opaco de cada pieza: la cuadrícula no se ve a través del color. */
+  --bp-piece-base: #fff;
+  --bp-piece: #fff;
   --bp-tint-0: 60;
   --bp-tint-1: 150;
   --bp-tint-2: 320;
@@ -133,8 +135,9 @@
     --bp-tint-lightness: 0.62;
     --bp-tint-chroma: 0.11;
     --bp-tint-alpha: 0.74;
-    /* Pieza sin color: azul marino casi opaco, tapa la cuadrícula. */
-    --bp-piece: rgb(9 45 104 / 0.86);
+    /* Pieza sin color: azul marino opaco, tapa la cuadrícula. */
+    --bp-piece-base: #092d68;
+    --bp-piece: #092d68;
   }
 }
 
