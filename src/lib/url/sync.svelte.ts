@@ -1,4 +1,5 @@
 import { createProject, type Project } from "../model";
+import type { Layout } from "../solver/adapter";
 import {
   BACKUP_KEY,
   loadProject,
@@ -6,7 +7,7 @@ import {
   scheduleAutosave,
 } from "../persist";
 import { store } from "../store.svelte";
-import { parseCompact, toCompact } from "./compact";
+import { readCompact, toCompact, type LinkedProject } from "./compact";
 import { parseReadable } from "./readable";
 
 interface Notice {
@@ -16,12 +17,13 @@ interface Notice {
 
 let notice = $state.raw<Notice | null>(null);
 /** Proyecto recién abierto desde un enlace, para ofrecer calcular sus cortes. */
-let linkPrompt = $state.raw<Project | null>(null);
+let linkPrompt = $state.raw<{ project: Project; plan: boolean } | null>(null);
 let storage: Storage | undefined;
 let localProject: Project | undefined;
 let invalidLocalProject: Project | undefined;
 let invalidLinkProject: Project | undefined;
 let urlProject: Project | undefined;
+let urlLayout: Layout | undefined;
 let managedHash = "";
 let readingHash = $state(false);
 let request = 0;
@@ -84,12 +86,24 @@ export async function initializeProject() {
   } while (initialHash);
 }
 
-function readLink(hash: string) {
-  return hash.startsWith("#z=") ? parseCompact(hash) : parseReadable(hash);
+function readLink(hash: string): LinkedProject | Promise<LinkedProject> {
+  return hash.startsWith("#z=")
+    ? readCompact(hash)
+    : { project: parseReadable(hash) };
 }
 
-function applyLink(linked: Project, initial: boolean) {
+/** Plano vigente: el calculado para el proyecto tal como está ahora. */
+function currentLayout(): Layout | undefined {
+  const result = store.result;
+  return result && result.project === store.project ? result.layout : undefined;
+}
+
+function applyLink(
+  { project: linked, layout }: LinkedProject,
+  initial: boolean,
+) {
   const previous = store.project;
+  const previousLayout = currentLayout();
   invalidLinkProject = undefined;
   if (JSON.stringify(linked) !== JSON.stringify(previous)) {
     storage?.setItem(
@@ -100,17 +114,23 @@ function applyLink(linked: Project, initial: boolean) {
     );
     if (initial) store.initialize(linked);
     else store.replaceProject(linked);
+    store.setLayout(layout ?? null);
     notice = {
       message: "Proyecto cargado desde el enlace",
       undo() {
         store.replaceProject(previous);
+        store.setLayout(previousLayout ?? null);
         notice = null;
         linkPrompt = null;
       },
     };
-    linkPrompt = store.project.panels.some((panel) => panel.enabled)
-      ? store.project
-      : null;
+    linkPrompt =
+      layout || store.project.panels.some((panel) => panel.enabled)
+        ? { project: store.project, plan: !!layout }
+        : null;
+  } else if (layout) {
+    // Mismo proyecto: se muestra el plano que trae el enlace (también al recargar).
+    store.setLayout(layout);
   }
 }
 
@@ -157,6 +177,7 @@ async function loadLink(hash: string, initial = false) {
     applyLink(linked, initial);
     managedHash = hash;
     urlProject = store.project;
+    urlLayout = currentLayout();
   } catch (error) {
     if (current !== request || location.hash !== hash) return;
     if (initial) invalidLinkProject = store.project;
@@ -215,11 +236,14 @@ export function syncProject() {
 
   $effect(() => {
     const project = store.project;
+    const layout = currentLayout();
     if (project === invalidLinkProject) return;
     const cancelSave = scheduleAutosave(project, save);
     if (
       readingHash ||
-      (project === urlProject && managedHash.startsWith("#z="))
+      (project === urlProject &&
+        layout === urlLayout &&
+        managedHash.startsWith("#z="))
     )
       return cancelSave;
 
@@ -227,11 +251,12 @@ export function syncProject() {
     let cancelled = false;
     const timer = setTimeout(async () => {
       try {
-        const hash = await toCompact(project);
+        const hash = await toCompact(project, layout);
         if (
           cancelled ||
           readingHash ||
           store.project !== project ||
+          currentLayout() !== layout ||
           location.hash !== originalHash
         )
           return;
@@ -239,6 +264,7 @@ export function syncProject() {
         pendingHash("");
         managedHash = hash;
         urlProject = project;
+        urlLayout = layout;
       } catch {
         if (!cancelled && store.project === project && !notice) {
           notice = { message: "No se pudo actualizar el enlace del proyecto." };

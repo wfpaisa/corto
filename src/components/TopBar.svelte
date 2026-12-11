@@ -136,7 +136,9 @@
       } else {
         // ClipboardItem conserva el gesto durante la compresión.
         const base = projectBase();
-        const text = toCompact(store.project).then(
+        const layout =
+          store.result && !store.stale ? store.result.layout : undefined;
+        const text = toCompact(store.project, layout).then(
           (hash) => new Blob([base + hash], { type: "text/plain" }),
         );
         await navigator.clipboard.write([
@@ -213,14 +215,16 @@
 
 {#snippet shareItems(close: () => void)}
   <MenuItem
-    description="Corto, comprimido"
+    description={store.result && !store.stale
+      ? "Comprimido, con el plano calculado"
+      : "Comprimido, sin plano calculado"}
     onclick={() => {
       close();
       void copyLink(false);
     }}>Copiar link</MenuItem
   >
   <MenuItem
-    description="Medidas visibles en la dirección"
+    description="Medidas visibles, sin el plano"
     onclick={() => {
       close();
       void copyLink(true);

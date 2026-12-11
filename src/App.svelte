@@ -327,9 +327,13 @@
 {#if settingsOpen}<SettingsModal close={() => (settingsOpen = false)} />{/if}
 {#if projectSync.linkPrompt}
   <LinkModal
-    project={projectSync.linkPrompt}
+    project={projectSync.linkPrompt.project}
+    sheets={projectSync.linkPrompt.plan
+      ? store.result?.layout.sheets.length
+      : undefined}
     firstVisit={!prefs.welcomed}
     {calculate}
+    showPlan={() => (store.ui.view = "drawing")}
     close={() => {
       projectSync.closeLinkPrompt();
       prefs.welcomed = true;

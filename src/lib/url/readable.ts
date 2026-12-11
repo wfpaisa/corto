@@ -9,7 +9,19 @@ import {
   type Project,
 } from "../model";
 
-const keys = new Set(["n", "k", "d", "t", "ms", "s", "p", "cb", "ce", "cs", "um"]);
+const keys = new Set([
+  "n",
+  "k",
+  "d",
+  "t",
+  "ms",
+  "s",
+  "p",
+  "cb",
+  "ce",
+  "cs",
+  "um",
+]);
 
 function fail(field: string, problem: string): never {
   throw new Error(`${field}: ${problem}`);
@@ -79,7 +91,10 @@ function parseBands(value: string): EdgeBand[] {
         return {
           id: newId(),
           name: decoded,
-          color: color === undefined ? index % edgePalette.length : integer(decode(color, field), field, 1, edgePalette.length) - 1,
+          color:
+            color === undefined
+              ? index % edgePalette.length
+              : integer(decode(color, field), field, 1, edgePalette.length) - 1,
           thickness: measure(
             encoded ? thickness : decode(thickness, field),
             field,
@@ -198,9 +213,20 @@ export function parseReadable(hash: string): Project {
   const ce = params.get("ce");
   const cs = params.get("cs");
   const um = params.get("um");
-  if (ce !== undefined) project.settings.edgeDeduct = integer(decode(ce, "Restar canto"), "Restar canto", 0, 1) === 1;
-  if (cs !== undefined) project.settings.edgeOverhang = measure(decode(cs, "Sobrante de canto"), "Sobrante de canto");
-  if (um !== undefined) project.settings.unitsPerMeter = measure(decode(um, "Unidades por metro"), "Unidades por metro", false);
+  if (ce !== undefined)
+    project.settings.edgeDeduct =
+      integer(decode(ce, "Restar canto"), "Restar canto", 0, 1) === 1;
+  if (cs !== undefined)
+    project.settings.edgeOverhang = measure(
+      decode(cs, "Sobrante de canto"),
+      "Sobrante de canto",
+    );
+  if (um !== undefined)
+    project.settings.unitsPerMeter = measure(
+      decode(um, "Unidades por metro"),
+      "Unidades por metro",
+      false,
+    );
   if (n !== undefined) project.name = decode(n, "Nombre");
   if (k !== undefined)
     project.options.kerf = measure(
@@ -240,7 +266,8 @@ export function toReadable(project: Project): string {
   ];
   if (settings.edgeDeduct) params.push("ce=1");
   if (settings.edgeOverhang) params.push(`cs=${settings.edgeOverhang}`);
-  if (settings.unitsPerMeter !== createProject().settings.unitsPerMeter) params.push(`um=${settings.unitsPerMeter}`);
+  if (settings.unitsPerMeter !== createProject().settings.unitsPerMeter)
+    params.push(`um=${settings.unitsPerMeter}`);
   if (settings.maxStages !== null) params.push(`ms=${settings.maxStages}`);
 
   const indices = new Map(
@@ -270,9 +297,12 @@ export function toReadable(project: Project): string {
     params.push(`p=${project.panels.map(serialize).join(";")}`);
   if (project.edgeBands.length) {
     params.push(
-      `cb=${project.edgeBands.map(({ name, thickness, color }, index) =>
-        `${encode(name)}:${thickness}${color !== undefined && color !== index % edgePalette.length ? `:${color + 1}` : ""}`
-      ).join(";")}`,
+      `cb=${project.edgeBands
+        .map(
+          ({ name, thickness, color }, index) =>
+            `${encode(name)}:${thickness}${color !== undefined && color !== index % edgePalette.length ? `:${color + 1}` : ""}`,
+        )
+        .join(";")}`,
     );
   }
   return `#${params.join("&")}`;
