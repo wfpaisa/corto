@@ -279,7 +279,7 @@ Cada etapa termina con `pnpm check` en verde y un commit
   toast al cargar un hash.
   *Acepta*: pruebas de ida y vuelta; recargar la página conserva todo; un link legible
   de `llms.txt` abre el proyecto correcto.
-- [ ] **Etapa 4 — Tablas**: tabla tipo hoja para paneles y stock con todo lo de §6,
+- [x] **Etapa 4 — Tablas**: tabla tipo hoja para paneles y stock con todo lo de §6,
   modal de canteado, veta, materiales, etiquetas, menús, CSV/Excel.
   *Acepta*: pegar 3 filas × 3 columnas copiadas de una hoja crea 3 piezas; Ctrl+C
   devuelve TSV; deshacer funciona; las pruebas de `grid/` pasan.

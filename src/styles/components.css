@@ -235,3 +235,39 @@
   overflow: hidden;
   white-space: nowrap;
 }
+
+:root {
+  --grid-button-width: 1.65rem;
+}
+
+.grid-button {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--grid-button-width);
+  block-size: 1.8rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.grid-button:hover,
+.grid-button[aria-expanded="true"] {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.grid-button[aria-pressed="true"] {
+  color: var(--accent-soft-text);
+}
+
+@media (width < 768px) {
+  :root {
+    --grid-button-width: 44px;
+  }
+
+  .grid-button {
+    block-size: 44px;
+  }
+}

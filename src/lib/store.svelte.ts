@@ -87,6 +87,13 @@ export function createProjectStore() {
     replaceProject(next: Project) {
       commit(normalizeProject(next), undefined, true);
     },
+    replaceRows<Table extends "panels" | "stock">(
+      table: Table,
+      rows: Row<Table>[],
+      edgeBands = project.edgeBands,
+    ) {
+      commit({ ...project, [table]: rows, edgeBands });
+    },
     undo() {
       const previous = past.at(-1);
       if (!previous) return;

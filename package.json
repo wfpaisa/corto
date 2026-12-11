@@ -13,7 +13,9 @@
     "format": "prettier --write ."
   },
   "dependencies": {
-    "svelte": "^5.0.0"
+    "read-excel-file": "^9.3.25",
+    "svelte": "^5.0.0",
+    "write-excel-file": "^4.1.12"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

@@ -6,26 +6,54 @@
     title,
     icon,
     count,
+    actions,
     children,
-  }: { title: string; icon: string; count?: number; children: Snippet } =
-    $props();
+  }: {
+    title: string;
+    icon: string;
+    count?: number;
+    actions?: Snippet;
+    children: Snippet;
+  } = $props();
 </script>
 
-<details open>
-  <summary>
-    <Icon name={icon} size={18} />
-    <span class="section-title">{title}</span>
-    {#if count !== undefined}<span class="count">{count}</span>{/if}
-    <Icon name="arrow-down-01" size={16} class="disclosure-icon" />
-  </summary>
-  {@render children()}
-</details>
+<div class="section">
+  <details open class:has-actions={actions}>
+    <summary>
+      <Icon name={icon} size={18} />
+      <span class="section-title"
+        >{title}{#if count !== undefined}
+          <span class="count">({count})</span>{/if}</span
+      >
+      <Icon name="arrow-down-01" size={16} class="disclosure-icon" />
+    </summary>
+    {@render children()}
+  </details>
+  {#if actions}
+    <div class="actions">{@render actions()}</div>
+  {/if}
+</div>
 
 <style>
   details {
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--bg-level2);
+  }
+  .section {
+    position: relative;
+    min-width: 0;
+  }
+  .has-actions summary {
+    padding-inline-end: 3.5rem;
+  }
+  .actions {
+    position: absolute;
+    inset: 0 0.25rem auto auto;
+    height: 3rem;
+    display: flex;
+    align-items: center;
+    z-index: 2;
   }
 
   summary {

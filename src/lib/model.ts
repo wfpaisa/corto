@@ -1,5 +1,6 @@
 export type Grain = "none" | "length" | "width";
 export type EdgeId = string | null;
+export type NumericField = "length" | "width" | "qty";
 
 export interface Stock {
   id: string;
@@ -10,6 +11,7 @@ export interface Stock {
   label: string;
   grain: Grain;
   enabled: boolean;
+  cellText?: Partial<Record<NumericField, string>>;
 }
 
 export interface Panel extends Stock {
@@ -142,7 +144,22 @@ function normalizeRows<T extends Stock>(
   return rows.flatMap((source) => {
     const length = nonnegative(source.length);
     const width = nonnegative(source.width);
-    if (!length || !width) return [];
+    const inputText = record(source.cellText);
+    function invalidText(key: NumericField, number: number) {
+      const value = inputText?.[key];
+      return number === 0 && typeof value === "string" ? value : undefined;
+    }
+    if (
+      (!length && invalidText("length", length) === undefined) ||
+      (!width && invalidText("width", width) === undefined)
+    )
+      return [];
+    const qtyText = invalidText("qty", readNumber(source.qty));
+    const cellText = {
+      length: invalidText("length", length),
+      width: invalidText("width", width),
+      qty: qtyText,
+    };
     const qty = Math.min(
       0xffffffff,
       Math.max(1, Math.trunc(nonnegative(source.qty, 1))),
@@ -154,7 +171,10 @@ function normalizeRows<T extends Stock>(
           id: idFor(source.id),
           length,
           width,
-          qty,
+          qty: qtyText === undefined ? qty : 0,
+          ...(Object.values(cellText).some((value) => value !== undefined)
+            ? { cellText }
+            : {}),
           material: string(source.material),
           label: string(source.label),
           grain: grain === "length" || grain === "width" ? grain : "none",

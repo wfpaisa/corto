@@ -4,7 +4,9 @@
   import Toast from "./components/Toast.svelte";
   import { store } from "./lib/store.svelte";
   import { projectSync, syncProject } from "./lib/url/sync.svelte";
-  import { readNumber, type Stock } from "./lib/model";
+  import { newId, readNumber } from "./lib/model";
+  import { blankPanel, blankStock, pieceColumns } from "./lib/grid/pieces";
+  import PieceGrid from "./components/grid/PieceGrid.svelte";
   import TopBar from "./components/TopBar.svelte";
   import Input from "./components/ui/Input.svelte";
   import Switch from "./components/ui/Switch.svelte";
@@ -21,6 +23,14 @@
     { key: "edging", label: "Canteado" },
     { key: "grain", label: "Dirección de la veta" },
   ] as const;
+  const visibleColumns = $derived(
+    pieceColumns.filter(
+      ({ key }) =>
+        (key !== "material" || store.project.options.materials) &&
+        (key !== "label" || store.project.options.labels),
+    ),
+  );
+
   const summaryLabels = [
     "Tableros usados",
     "Área de piezas",
@@ -61,49 +71,28 @@
   {/if}
 </div>
 
-{#snippet rowTable(label: string, message: string, rows: Stock[])}
-  <table aria-label={label}>
-    <thead>
-      <tr>
-        <th scope="col">Longitud</th>
-        <th scope="col">Anchura</th>
-        <th scope="col">Cant.</th>
-      </tr>
-    </thead>
-    <tbody>
-      {#each rows as row (row.id)}
-        <tr>
-          <td>{row.length}</td>
-          <td>{row.width}</td>
-          <td>{row.qty}</td>
-        </tr>
-      {:else}
-        <tr><td colspan="3" class="empty-row">{message}</td></tr>
-      {/each}
-    </tbody>
-  </table>
-{/snippet}
-
 <main class="workspace" data-view={store.ui.view}>
   <aside class="list" id="list" aria-label="Lista del proyecto">
-    <FoldSection
+    <PieceGrid
+      table="panels"
       title="Paneles"
       icon="border-full"
-      count={store.project.panels.length}
-    >
-      {@render rowTable("Paneles", "Sin paneles", store.project.panels)}
-    </FoldSection>
-    <FoldSection
+      rows={store.project.panels}
+      columns={visibleColumns}
+      createRow={() => blankPanel(newId())}
+      update={(rows, bands) => store.replaceRows("panels", rows, bands)}
+      {notify}
+    />
+    <PieceGrid
+      table="stock"
       title="Tableros en stock"
       icon="layers-01"
-      count={store.project.stock.length}
-    >
-      {@render rowTable(
-        "Tableros en stock",
-        "Sin tableros",
-        store.project.stock,
-      )}
-    </FoldSection>
+      rows={store.project.stock}
+      columns={visibleColumns}
+      createRow={() => blankStock(newId())}
+      update={(rows, bands) => store.replaceRows("stock", rows, bands)}
+      {notify}
+    />
     <FoldSection title="Opciones" icon="settings-02">
       <div class="options">
         <label class="option">
@@ -227,11 +216,6 @@
     justify-items: end;
     gap: var(--sp-8);
     pointer-events: none;
-  }
-
-  tbody td:not(.empty-row) {
-    padding: var(--sp-8) var(--sp-12);
-    border-bottom: 1px solid var(--border);
   }
 
   .workspace {

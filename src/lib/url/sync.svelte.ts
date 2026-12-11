@@ -21,6 +21,8 @@ let invalidLocalProject: Project | undefined;
 let invalidLinkProject: Project | undefined;
 let urlProject: Project | undefined;
 let managedHash = "";
+let readingHash = $state(false);
+let request = 0;
 const PENDING_HASH_KEY = "corto:pending-hash";
 
 function pendingHash(hash?: string): string | null {
@@ -66,37 +68,75 @@ export async function initializeProject() {
     managedHash = hash;
     return;
   }
+  let initialHash = hash;
+  do {
+    await loadLink(initialHash, true);
+    if (location.hash === initialHash) break;
+    initialHash = location.hash;
+  } while (initialHash);
+}
+
+async function loadLink(hash: string, initial = false) {
+  const current = ++request;
+  readingHash = true;
   try {
     const linked = hash.startsWith("#z=")
       ? await parseCompact(hash)
       : parseReadable(hash);
-    if (JSON.stringify(linked) === JSON.stringify(local)) {
-      urlProject = local;
-    } else {
+    if (current !== request || location.hash !== hash) return;
+    const previous = store.project;
+    invalidLinkProject = undefined;
+    if (JSON.stringify(linked) !== JSON.stringify(previous)) {
       storage?.setItem(
         BACKUP_KEY,
-        storage.getItem(PROJECT_KEY) ?? JSON.stringify(local),
+        (initial && previous === invalidLocalProject
+          ? storage.getItem(PROJECT_KEY)
+          : null) ?? JSON.stringify(previous),
       );
-      store.initialize(linked);
-      urlProject = linked;
+      if (initial) store.initialize(linked);
+      else store.replaceProject(linked);
       notice = {
         message: "Proyecto cargado desde el enlace",
         undo() {
-          store.replaceProject(local);
+          store.replaceProject(previous);
           notice = null;
         },
       };
     }
     managedHash = hash;
+    urlProject = store.project;
   } catch (error) {
-    invalidLinkProject = local;
+    if (current !== request || location.hash !== hash) return;
+    if (initial) invalidLinkProject = store.project;
     notice = {
       message:
         error instanceof Error
           ? error.message
           : "No se pudo cargar el proyecto del enlace.",
     };
+  } finally {
+    if (current === request) readingHash = false;
   }
+}
+
+export function listenForProjectLinks() {
+  function hashChanged() {
+    const hash = location.hash;
+    // replaceState no emite hashchange. Los eventos de navegación sí deben
+    // cargar el enlace aunque coincida con uno generado antes por Corto.
+    if (hash) void loadLink(hash);
+    else {
+      request += 1;
+      readingHash = false;
+    }
+  }
+
+  window.addEventListener("hashchange", hashChanged);
+  return () => {
+    window.removeEventListener("hashchange", hashChanged);
+    request += 1;
+    readingHash = false;
+  };
 }
 
 function save(project: Project): boolean {
@@ -119,11 +159,16 @@ function save(project: Project): boolean {
 }
 
 export function syncProject() {
+  $effect(listenForProjectLinks);
+
   $effect(() => {
     const project = store.project;
     if (project === invalidLinkProject) return;
     const cancelSave = scheduleAutosave(project, save);
-    if (project === urlProject && managedHash.startsWith("#z="))
+    if (
+      readingHash ||
+      (project === urlProject && managedHash.startsWith("#z="))
+    )
       return cancelSave;
 
     const originalHash = location.hash;
@@ -133,6 +178,7 @@ export function syncProject() {
         const hash = await toCompact(project);
         if (
           cancelled ||
+          readingHash ||
           store.project !== project ||
           location.hash !== originalHash
         )

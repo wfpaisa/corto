@@ -45,6 +45,18 @@
   }
 
   async function copyLink(readable: boolean) {
+    if (
+      readable &&
+      [...store.project.panels, ...store.project.stock].some(
+        (row) => row.cellText,
+      )
+    ) {
+      notify(
+        "Corrige las celdas marcadas antes de copiar el enlace legible.",
+        true,
+      );
+      return;
+    }
     try {
       // ClipboardItem mantiene el gesto del usuario durante la compresión asíncrona.
       const hash = readable
