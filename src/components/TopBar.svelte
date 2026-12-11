@@ -1,5 +1,6 @@
 <script lang="ts">
   import { store } from "$lib/store.svelte";
+  import { library } from "$lib/library.svelte";
   import { downloadProject, importProjectFile } from "$lib/persist";
   import { toCompact } from "$lib/url/compact";
   import { projectBase, readableLink } from "$lib/url/share";
@@ -31,6 +32,7 @@
     stopping,
     openSettings,
     openAi,
+    openLibrary,
     print,
     canPrint,
   }: {
@@ -41,6 +43,7 @@
     stopping: boolean;
     openSettings: () => void;
     openAi: () => void;
+    openLibrary: () => void;
     print: () => void;
     canPrint: boolean;
   } = $props();
@@ -60,6 +63,30 @@
           : "No se pudo importar el proyecto.",
         true,
       );
+    }
+  }
+
+  function quickSave() {
+    try {
+      const entry = library.save(store.project);
+      notify(`«${entry.project.name}» guardado en este navegador`);
+    } catch (error) {
+      notify(
+        error instanceof Error ? error.message : "No se pudo guardar.",
+        true,
+      );
+    }
+  }
+
+  function saveShortcut(event: KeyboardEvent) {
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      !event.shiftKey &&
+      event.key.toLowerCase() === "s"
+    ) {
+      event.preventDefault();
+      quickSave();
     }
   }
 
@@ -99,6 +126,25 @@
 </script>
 
 {#snippet saveItems(close: () => void)}
+  <p class="local-hint">
+    <Icon name="alert-02" size={14} />
+    Se guarda solo en este navegador. Descarga un respaldo para no perderlo.
+  </p>
+  <MenuItem
+    onclick={() => {
+      close();
+      quickSave();
+    }}
+    >{library.current ? "Guardar cambios" : "Guardar en el navegador"}
+    <kbd>Ctrl S</kbd></MenuItem
+  >
+  <MenuItem
+    onclick={() => {
+      close();
+      openLibrary();
+    }}>Mis cortes…</MenuItem
+  >
+  <MenuSeparator />
   <MenuItem
     onclick={() => {
       close();
@@ -132,6 +178,8 @@
     }}>Imprimir / PDF</MenuItem
   >
 {/snippet}
+
+<svelte:window onkeydown={saveShortcut} />
 
 <input
   type="file"
@@ -313,6 +361,32 @@
 
   .mobile-actions {
     display: none;
+  }
+
+  .local-hint {
+    display: flex;
+    gap: var(--sp-6);
+    max-width: 16rem;
+    margin: 0 0 var(--sp-4);
+    padding: var(--sp-6) var(--sp-8);
+    border-radius: var(--radius-sm);
+    background: var(--warning-bg);
+    color: var(--warning);
+    font-size: var(--text-xs);
+    line-height: 1.35;
+  }
+
+  .local-hint :global(.icon) {
+    flex: none;
+    margin-top: 1px;
+  }
+
+  kbd {
+    margin-left: auto;
+    padding-left: var(--sp-12);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--text-xs);
   }
 
   @media screen and (width < 768px) {

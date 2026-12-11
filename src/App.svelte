@@ -8,6 +8,7 @@
   import Summary from "./components/results/Summary.svelte";
   import CutSequence from "./components/results/CutSequence.svelte";
   import AiModal from "./components/modals/AiModal.svelte";
+  import LibraryModal from "./components/modals/LibraryModal.svelte";
   import SettingsModal from "./components/modals/SettingsModal.svelte";
   import Button from "./components/ui/Button.svelte";
   import SheetCanvas from "./components/sheets/SheetCanvas.svelte";
@@ -69,6 +70,7 @@
   );
   let settingsOpen = $state(false);
   let aiOpen = $state(false);
+  let libraryOpen = $state(false);
   let printing = $state(false);
   let fitRequest = $state(0);
 
@@ -297,10 +299,12 @@
   {stopping}
   openSettings={() => (settingsOpen = true)}
   openAi={() => (aiOpen = true)}
+  openLibrary={() => (libraryOpen = true)}
   canPrint={!!result}
   print={() => window.print()}
 />
 {#if aiOpen}<AiModal close={() => (aiOpen = false)} />{/if}
+{#if libraryOpen}<LibraryModal close={() => (libraryOpen = false)} {notify} />{/if}
 {#if settingsOpen}<SettingsModal close={() => (settingsOpen = false)} />{/if}
 
 {#snippet staleNotice()}
