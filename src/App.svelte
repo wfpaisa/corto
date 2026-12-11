@@ -4,6 +4,7 @@
   import { getCuts } from "./lib/cuts";
   import { orderDimensions } from "./lib/dimensions";
   import { layoutStats } from "./lib/stats";
+  import PrintList from "./components/results/PrintList.svelte";
   import PrintReport from "./components/results/PrintReport.svelte";
   import Summary from "./components/results/Summary.svelte";
   import CutSequence from "./components/results/CutSequence.svelte";
@@ -304,7 +305,7 @@
     libraryRequest = request;
     libraryOpen = true;
   }}
-  canPrint={!!result}
+  canPrint={store.project.panels.length > 0}
   print={() => window.print()}
 />
 {#if aiOpen}<AiModal close={() => (aiOpen = false)} />{/if}
@@ -512,8 +513,12 @@
   {/each}
 </nav>
 
-{#if printing && result && stats}
-  <PrintReport {...result} {stats} />
+{#if printing}
+  {#if result && stats}
+    <PrintReport {...result} {stats} />
+  {:else}
+    <PrintList project={store.project} />
+  {/if}
 {/if}
 
 <style>
