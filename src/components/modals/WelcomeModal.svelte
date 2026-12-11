@@ -18,9 +18,9 @@
         <strong>El enlace lleva todo el proyecto.</strong>
         <p>
           La dirección de esta página se actualiza mientras trabajas y guarda
-          las piezas, los tableros y los ajustes. Para compartir un proyecto,
-          copia el enlace o usa <em>Compartir</em>: quien lo abra verá lo mismo
-          que tú.
+          las piezas, los tableros, los ajustes y el plano calculado. Para
+          compartir un proyecto usa <em>Copiar enlace</em>: quien lo abra verá
+          lo mismo que tú.
         </p>
       </div>
     </li>

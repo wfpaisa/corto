@@ -4,7 +4,7 @@
   import { createProject } from "$lib/model";
   import { downloadProject, importProjectFile } from "$lib/persist";
   import { toCompact } from "$lib/url/compact";
-  import { projectBase, readableLink } from "$lib/url/share";
+  import { projectBase } from "$lib/url/share";
   import { createTheme } from "$lib/theme.svelte";
   import Icon from "./Icon.svelte";
   import Button from "./ui/Button.svelte";
@@ -115,37 +115,26 @@
     }
   }
 
-  async function copyLink(readable: boolean) {
-    let link: string | undefined;
-    if (readable) {
-      try {
-        link = readableLink(store.project);
-      } catch (error) {
-        notify(
-          error instanceof Error
-            ? error.message
-            : "El proyecto contiene medidas inválidas.",
-          true,
-        );
-        return;
-      }
-    }
+  const shareHint = $derived(
+    store.result && !store.stale
+      ? "Copia el proyecto con el plano calculado"
+      : "Copia el proyecto; calcula antes para incluir el plano",
+  );
+
+  /** Copia el proyecto tal como está; con el plano si está calculado y al día. */
+  async function copyLink() {
     try {
-      if (link) {
-        await navigator.clipboard.writeText(link);
-      } else {
-        // ClipboardItem conserva el gesto durante la compresión.
-        const base = projectBase();
-        const layout =
-          store.result && !store.stale ? store.result.layout : undefined;
-        const text = toCompact(store.project, layout).then(
-          (hash) => new Blob([base + hash], { type: "text/plain" }),
-        );
-        await navigator.clipboard.write([
-          new ClipboardItem({ "text/plain": text }),
-        ]);
-      }
-      notify("Enlace copiado");
+      // ClipboardItem conserva el gesto durante la compresión.
+      const base = projectBase();
+      const layout =
+        store.result && !store.stale ? store.result.layout : undefined;
+      const text = toCompact(store.project, layout).then(
+        (hash) => new Blob([base + hash], { type: "text/plain" }),
+      );
+      await navigator.clipboard.write([
+        new ClipboardItem({ "text/plain": text }),
+      ]);
+      notify(layout ? "Enlace copiado, con el plano" : "Enlace copiado");
     } catch {
       notify("No se pudo copiar el enlace.", true);
     }
@@ -215,20 +204,11 @@
 
 {#snippet shareItems(close: () => void)}
   <MenuItem
-    description={store.result && !store.stale
-      ? "Comprimido, con el plano calculado"
-      : "Comprimido, sin plano calculado"}
+    description={shareHint}
     onclick={() => {
       close();
-      void copyLink(false);
-    }}>Copiar link</MenuItem
-  >
-  <MenuItem
-    description="Medidas visibles, sin el plano"
-    onclick={() => {
-      close();
-      void copyLink(true);
-    }}>Copiar link legible</MenuItem
+      void copyLink();
+    }}>Copiar enlace</MenuItem
   >
 {/snippet}
 
@@ -318,17 +298,9 @@
           {@render fileItems(close)}
         {/snippet}
       </Dropdown>
-      <Dropdown align="right">
-        {#snippet trigger({ open, toggle })}
-          <Button variant="ghost" aria-expanded={open} onclick={toggle}>
-            Compartir
-            <Icon name="arrow-down-01" size={14} />
-          </Button>
-        {/snippet}
-        {#snippet children(close)}
-          {@render shareItems(close)}
-        {/snippet}
-      </Dropdown>
+      <Button variant="ghost" tip={shareHint} onclick={() => void copyLink()}
+        >Copiar enlace</Button
+      >
       <Button variant="ghost" onclick={openAi}>IA</Button>
       <Button
         variant="ghost"
