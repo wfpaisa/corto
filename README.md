@@ -5,6 +5,29 @@ cuenta el grosor del disco, el stock, la veta y el saneado. Puedes importar una
 lista de piezas, calcular el plano, seguir la secuencia de cortes y guardar el
 resultado en PDF. El proyecto y el cálculo se quedan en el navegador.
 
+**Úsalo en línea: [wfpaisa.github.io/corto](https://wfpaisa.github.io/corto/)**
+
+![Corto en escritorio con un mueble de cocina calculado](docs/capturas/escritorio-claro.png)
+
+## Qué hace
+
+- Calcula el plano de corte en tu navegador con un optimizador compilado a
+  WebAssembly. Nada se envía a un servidor.
+- Separa piezas y tableros por material, respeta la veta y descuenta el grosor
+  del disco y el saneado de los bordes.
+- Calcula los metros de canto por tipo, con el sobrante por extremo.
+- Muestra la secuencia de cortes paso a paso y numera los cortes en el plano.
+- Importa y exporta listas en Excel y CSV, e imprime o guarda el plano en PDF
+  con las mismas opciones que ves en pantalla.
+- Guarda tus proyectos en _Mis cortes_, cada uno con su plano calculado.
+- _Copiar enlace_ copia una URL con todo el proyecto y su plano: quien la abre
+  ve exactamente el mismo resultado.
+
+<p>
+  <img src="docs/capturas/escritorio-oscuro.png" alt="Plano de corte en tema oscuro con la numeración de cortes" width="68%" />
+  <img src="docs/capturas/movil-plano.png" alt="Plano de corte en el móvil" width="28%" />
+</p>
+
 ## Desarrollo
 
 Con Node.js y pnpm instalados, ejecuta:
@@ -14,7 +37,8 @@ pnpm i
 pnpm dev
 ```
 
-`pnpm build` genera el sitio estático en `dist/`. El paquete WASM está incluido
+`pnpm build` genera el sitio estático en `dist/`. Cada push a `main` lo
+publica en GitHub Pages con el flujo de `.github/workflows/pages.yml`. El paquete WASM está incluido
 en el repositorio. Para regenerarlo después de cambiar el solver, instala Rust
 y wasm-pack y ejecuta `pnpm build:wasm`. `pnpm check` ejecuta la comprobación de
 tipos, ESLint y las pruebas de TypeScript y Rust.
