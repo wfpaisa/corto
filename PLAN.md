@@ -274,7 +274,7 @@ Cada etapa termina con `pnpm check` en verde y un commit
   50×80×3, 40×10×10; tablero 120×140×4; kerf 0.3) coloca las 20 piezas en 2 tableros,
   sin solapes con kerf, en < 3 s; prueba con veta fija que no rota; `cargo test` pasa;
   el `.wasm` pesa < 600 KB.
-- [ ] **Etapa 3 — Modelo, guardado y URL**: `model.ts`, store, autoguardado en
+- [x] **Etapa 3 — Modelo, guardado y URL**: `model.ts`, store, autoguardado en
   localStorage, descargar/importar `.corto.json`, formatos `#z=` y legible, respaldo y
   toast al cargar un hash.
   *Acepta*: pruebas de ida y vuelta; recargar la página conserva todo; un link legible

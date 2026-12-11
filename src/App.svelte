@@ -1,6 +1,10 @@
 <script lang="ts">
   import FoldSection from "./components/FoldSection.svelte";
   import Icon from "./components/Icon.svelte";
+  import Toast from "./components/Toast.svelte";
+  import { store } from "./lib/store.svelte";
+  import { projectSync, syncProject } from "./lib/url/sync.svelte";
+  import { readNumber, type Stock } from "./lib/model";
   import TopBar from "./components/TopBar.svelte";
   import Input from "./components/ui/Input.svelte";
   import Switch from "./components/ui/Switch.svelte";
@@ -12,24 +16,52 @@
   ] as const;
 
   const optionLabels = [
-    "Etiquetas",
-    "Materiales",
-    "Canteado",
-    "Dirección de la veta",
-  ];
+    { key: "labels", label: "Etiquetas" },
+    { key: "materials", label: "Materiales" },
+    { key: "edging", label: "Canteado" },
+    { key: "grain", label: "Dirección de la veta" },
+  ] as const;
   const summaryLabels = [
     "Tableros usados",
     "Área de piezas",
     "Área de sobrantes",
     "Cortes",
   ];
-  let activeView = $state<(typeof views)[number]["id"]>("list");
-  let tabletResultsOpen = $state(true);
+  syncProject();
+  let feedback = $state<{ message: string; error: boolean } | null>(null);
+  function notify(message: string, error = false) {
+    feedback = { message, error };
+  }
+  $effect(() => {
+    const current = feedback;
+    if (!current || current.error) return;
+    const timer = setTimeout(() => (feedback = null), 3500);
+    return () => clearTimeout(timer);
+  });
+
+  function updateKerf(input: HTMLInputElement) {
+    const kerf = readNumber(input.value);
+    if (Number.isFinite(kerf) && kerf >= 0) store.updateOptions({ kerf });
+    input.value = String(store.project.options.kerf);
+  }
 </script>
 
-<TopBar />
+<TopBar {notify} />
 
-{#snippet emptyTable(label: string, message: string)}
+<div class="toast-layer">
+  {#if projectSync.notice}
+    <Toast
+      {...projectSync.notice}
+      error={!projectSync.notice.undo}
+      dismiss={projectSync.dismiss}
+    />
+  {/if}
+  {#if feedback}
+    <Toast {...feedback} dismiss={() => (feedback = null)} />
+  {/if}
+</div>
+
+{#snippet rowTable(label: string, message: string, rows: Stock[])}
   <table aria-label={label}>
     <thead>
       <tr>
@@ -39,29 +71,58 @@
       </tr>
     </thead>
     <tbody>
-      <tr><td colspan="3" class="empty-row">{message}</td></tr>
+      {#each rows as row (row.id)}
+        <tr>
+          <td>{row.length}</td>
+          <td>{row.width}</td>
+          <td>{row.qty}</td>
+        </tr>
+      {:else}
+        <tr><td colspan="3" class="empty-row">{message}</td></tr>
+      {/each}
     </tbody>
   </table>
 {/snippet}
 
-<main class="workspace" data-view={activeView}>
+<main class="workspace" data-view={store.ui.view}>
   <aside class="list" id="list" aria-label="Lista del proyecto">
-    <FoldSection title="Paneles" icon="border-full" count={0}>
-      {@render emptyTable("Paneles", "Sin paneles")}
+    <FoldSection
+      title="Paneles"
+      icon="border-full"
+      count={store.project.panels.length}
+    >
+      {@render rowTable("Paneles", "Sin paneles", store.project.panels)}
     </FoldSection>
-    <FoldSection title="Tableros en stock" icon="layers-01" count={0}>
-      {@render emptyTable("Tableros en stock", "Sin tableros")}
+    <FoldSection
+      title="Tableros en stock"
+      icon="layers-01"
+      count={store.project.stock.length}
+    >
+      {@render rowTable(
+        "Tableros en stock",
+        "Sin tableros",
+        store.project.stock,
+      )}
     </FoldSection>
     <FoldSection title="Opciones" icon="settings-02">
       <div class="options">
         <label class="option">
           <span>Grosor del disco</span>
-          <Input class="kerf" placeholder="0,3" disabled />
+          <Input
+            class="kerf"
+            inputmode="decimal"
+            value={String(store.project.options.kerf)}
+            onchange={(event) => updateKerf(event.currentTarget)}
+          />
         </label>
-        {#each optionLabels as label (label)}
+        {#each optionLabels as { key, label } (key)}
           <div class="option">
             <span>{label}</span>
-            <Switch ariaLabel={label} disabled />
+            <Switch
+              ariaLabel={label}
+              checked={store.project.options[key]}
+              onchange={(checked) => store.updateOptions({ [key]: checked })}
+            />
           </div>
         {/each}
       </div>
@@ -88,21 +149,21 @@
     <button
       class="tablet-result-toggle"
       type="button"
-      aria-expanded={tabletResultsOpen}
+      aria-expanded={store.ui.tabletResultsOpen}
       aria-controls="result-cards"
-      onclick={() => (tabletResultsOpen = !tabletResultsOpen)}
+      onclick={() => (store.ui.tabletResultsOpen = !store.ui.tabletResultsOpen)}
     >
       <Icon name="chart-bar-line" size={18} />
       Resultado
       <Icon
-        name={tabletResultsOpen ? "arrow-up-01" : "arrow-down-01"}
+        name={store.ui.tabletResultsOpen ? "arrow-up-01" : "arrow-down-01"}
         size={16}
       />
     </button>
     <div
       class="result-cards"
       id="result-cards"
-      class:collapsed={!tabletResultsOpen}
+      class:collapsed={!store.ui.tabletResultsOpen}
     >
       <section class="card" aria-labelledby="summary-title">
         <div class="card-heading">
@@ -148,8 +209,8 @@
     <button
       type="button"
       aria-controls={view.id}
-      aria-pressed={activeView === view.id}
-      onclick={() => (activeView = view.id)}
+      aria-pressed={store.ui.view === view.id}
+      onclick={() => (store.ui.view = view.id)}
     >
       <Icon name={view.icon} size={20} />
       {view.label}
@@ -158,6 +219,21 @@
 </nav>
 
 <style>
+  .toast-layer {
+    position: fixed;
+    inset: var(--sp-12) var(--sp-12) auto;
+    z-index: 40;
+    display: grid;
+    justify-items: end;
+    gap: var(--sp-8);
+    pointer-events: none;
+  }
+
+  tbody td:not(.empty-row) {
+    padding: var(--sp-8) var(--sp-12);
+    border-bottom: 1px solid var(--border);
+  }
+
   .workspace {
     display: grid;
     grid-template-columns: clamp(19rem, 29vw, 26.25rem) minmax(0, 1fr) clamp(

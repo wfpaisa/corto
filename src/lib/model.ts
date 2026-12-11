@@ -45,3 +45,200 @@ export interface Project {
     timeLimitSec: number;
   };
 }
+
+export function newId(): string {
+  return (
+    crypto.randomUUID?.() ??
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join("")
+  );
+}
+
+export function createProject(): Project {
+  return {
+    v: 1,
+    name: "Proyecto sin título",
+    panels: [],
+    stock: [],
+    edgeBands: [],
+    options: {
+      kerf: 0.3,
+      labels: false,
+      materials: false,
+      edging: false,
+      grain: false,
+    },
+    settings: {
+      decimals: 1,
+      dimOrder: "LxW",
+      priority: "waste",
+      maxStages: null,
+      minOffcut: 0,
+      trim: { top: 0, right: 0, bottom: 0, left: 0 },
+      timeLimitSec: 8,
+    },
+  };
+}
+
+export function readNumber(value: unknown): number {
+  if (typeof value === "number") return value;
+  if (
+    typeof value !== "string" ||
+    !/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(value.trim())
+  ) {
+    return NaN;
+  }
+  return Number(value.replace(",", "."));
+}
+
+function record(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function list(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value)
+    ? value.map(record).filter((item) => item !== undefined)
+    : [];
+}
+
+function nonnegative(value: unknown, fallback = 0): number {
+  const number = readNumber(value);
+  return Number.isFinite(number) && number >= 0 ? number : fallback;
+}
+
+function string(value: unknown, fallback = ""): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+function boolean(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+function ids(rows: Record<string, unknown>[]) {
+  const reserved = new Set(
+    rows.map(({ id }) => string(id)).filter((id) => id.trim()),
+  );
+  const used = new Set<string>();
+  return (value: unknown) => {
+    let id = string(value);
+    if (!id.trim() || used.has(id)) {
+      do id = newId();
+      while (reserved.has(id) || used.has(id));
+    }
+    used.add(id);
+    return id;
+  };
+}
+
+function normalizeRows<T extends Stock>(
+  value: unknown,
+  extend: (row: Stock, source: Record<string, unknown>) => T,
+): T[] {
+  const rows = list(value);
+  const idFor = ids(rows);
+  return rows.flatMap((source) => {
+    const length = nonnegative(source.length);
+    const width = nonnegative(source.width);
+    if (!length || !width) return [];
+    const qty = Math.min(
+      0xffffffff,
+      Math.max(1, Math.trunc(nonnegative(source.qty, 1))),
+    );
+    const { grain } = source;
+    return [
+      extend(
+        {
+          id: idFor(source.id),
+          length,
+          width,
+          qty,
+          material: string(source.material),
+          label: string(source.label),
+          grain: grain === "length" || grain === "width" ? grain : "none",
+          enabled: boolean(source.enabled, true),
+        },
+        source,
+      ),
+    ];
+  });
+}
+
+export function normalizeProject(value: unknown): Project {
+  const source = record(value);
+  if (!source)
+    throw new Error("El archivo o enlace debe contener un proyecto de Corto.");
+  if (source.v !== undefined) {
+    const version = readNumber(source.v);
+    if (version > 1)
+      throw new Error(
+        `La versión ${version} del proyecto requiere una versión más reciente de Corto.`,
+      );
+    if (version !== 1) throw new Error("La versión del proyecto no es válida.");
+  }
+
+  const project = createProject();
+  project.name = string(source.name, project.name);
+
+  const bands = list(source.edgeBands);
+  const bandId = ids(bands);
+  project.edgeBands = bands.map((band) => ({
+    id: bandId(band.id),
+    name: string(band.name),
+    thickness: nonnegative(band.thickness),
+  }));
+  const bandIds = new Set(project.edgeBands.map(({ id }) => id));
+  const edgeId = (id: unknown) =>
+    typeof id === "string" && bandIds.has(id) ? id : null;
+  project.stock = normalizeRows(source.stock, (row) => row);
+  project.panels = normalizeRows(source.panels, (row, input) => {
+    const edges = record(input.edges);
+    return {
+      ...row,
+      edges: {
+        top: edgeId(edges?.top),
+        left: edgeId(edges?.left),
+        bottom: edgeId(edges?.bottom),
+        right: edgeId(edges?.right),
+      },
+    };
+  });
+
+  const options = record(source.options);
+  project.options = {
+    kerf: nonnegative(options?.kerf, project.options.kerf),
+    labels: boolean(options?.labels, project.options.labels),
+    materials: boolean(options?.materials, project.options.materials),
+    edging: boolean(options?.edging, project.options.edging),
+    grain: boolean(options?.grain, project.options.grain),
+  };
+
+  const settings = record(source.settings);
+  const decimals = readNumber(settings?.decimals);
+  const maxStages = readNumber(settings?.maxStages);
+  const timeLimitSec = nonnegative(settings?.timeLimitSec);
+  const trim = record(settings?.trim);
+  project.settings = {
+    decimals:
+      decimals === 0 || decimals === 1 || decimals === 2 || decimals === 3
+        ? decimals
+        : project.settings.decimals,
+    dimOrder: settings?.dimOrder === "WxL" ? "WxL" : "LxW",
+    priority: settings?.priority === "stages" ? "stages" : "waste",
+    maxStages:
+      Number.isInteger(maxStages) && maxStages >= 1 && maxStages <= 255
+        ? maxStages
+        : null,
+    minOffcut: nonnegative(settings?.minOffcut),
+    trim: {
+      top: nonnegative(trim?.top),
+      right: nonnegative(trim?.right),
+      bottom: nonnegative(trim?.bottom),
+      left: nonnegative(trim?.left),
+    },
+    timeLimitSec: timeLimitSec || project.settings.timeLimitSec,
+  };
+  return project;
+}

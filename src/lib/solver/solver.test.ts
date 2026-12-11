@@ -168,11 +168,54 @@ describe("solver WASM", () => {
     input.panels[0].qty = 1;
     const [group] = toSolverGroups(input);
     expect(group.instance.Items[0]).toMatchObject({
-      Length: 103,
-      Height: 303,
+      Length: 303,
+      Height: 103,
       Rotation: "Fixed",
     });
     expect(solveExample(input, 7).sheets[0].panels[0].rotated).toBe(true);
+  });
+
+  it("normaliza dos tableros del mismo material con vetas distintas y recupera el árbol", () => {
+    const input = project(
+      [{ ...piece("a", 30, 10, 2, "MDF"), grain: "length" }],
+      [
+        { ...board("length", 35, 19, 1, "MDF"), grain: "length" },
+        { ...board("width", 17, 50, 1, "MDF"), grain: "width" },
+      ],
+    );
+    input.options.grain = true;
+    input.options.materials = true;
+    input.settings.trim = { left: 2, right: 3, top: 4, bottom: 5 };
+
+    const [group] = toSolverGroups(input, 7);
+    expect(group.instance.Items[0]).toMatchObject({
+      Length: 303,
+      Height: 103,
+      Rotation: "Fixed",
+    });
+    expect(group.instance.Objects[1]).toMatchObject({
+      Length: 413,
+      Height: 123,
+    });
+
+    const layout = solveExample(input, 7);
+    expect(layout.unplaced).toEqual([]);
+    expect(layout.sheets).toHaveLength(2);
+    const turned = layout.sheets.find((sheet) => sheet.stockId === "width");
+    expect(turned?.root).toMatchObject({
+      type: "structure",
+      x: 2,
+      y: 4,
+      width: 12,
+      height: 41,
+    });
+    expect(turned?.panels[0]).toMatchObject({
+      width: 10,
+      height: 30,
+      rotated: true,
+    });
+    expect(turned?.offcuts.length).toBeGreaterThan(0);
+    expect(validate(input, layout)).toEqual({ valid: true, errors: [] });
   });
 
   it("informa las piezas no colocadas cuando el stock es insuficiente o inexistente", () => {

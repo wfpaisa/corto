@@ -70,6 +70,7 @@ export interface SolverGroup {
   geometry: Geometry;
   panels: Panel[];
   stock: Stock[];
+  swappedStock: boolean[];
   minOffcut: number;
   instance: { Name: string; Items: JsonPart[]; Objects: JsonObject[] };
   config: { maxStages: number | null; randomSeed?: number };
@@ -147,6 +148,7 @@ export function toSolverGroups(
         geometry,
         panels: [],
         stock: [],
+        swappedStock: [],
         minOffcut: project.settings.minOffcut,
         instance: { Name: project.name, Items: [], Objects: [] },
         config: { maxStages, randomSeed },
@@ -190,10 +192,12 @@ export function toSolverGroups(
     const usableLength = length - trim.left - trim.right;
     const usableWidth = width - trim.top - trim.bottom;
     if (usableLength <= 0 || usableWidth <= 0) continue;
+    const swapped = grain && stock.grain === "width";
     group.stock.push(stock);
+    group.swappedStock.push(swapped);
     group.instance.Objects.push({
-      Length: inflate(usableLength),
-      Height: inflate(usableWidth),
+      Length: inflate(swapped ? usableWidth : usableLength),
+      Height: inflate(swapped ? usableLength : usableWidth),
       Stock: stock.qty,
       Cost: 1,
     });
@@ -203,7 +207,9 @@ export function toSolverGroups(
     group.instance.Items = group.panels.map((panel) => {
       const [length, width] = dimensions(panel);
       const rotations = group.stock.map((stock) =>
-        grainRotation(panel, stock, grain),
+        grainRotation(panel, stock, grain) === null
+          ? null
+          : panel.grain === "width",
       );
       const first = rotations[0];
       const fixed =
@@ -237,26 +243,31 @@ export function fromSolverSolution(group: SolverGroup, json?: string): Layout {
   const sheets = (solution?.CuttingPatterns ?? []).map(
     ({ Object: object, Root: root }) => {
       const stock = group.stock[object];
+      const swapped = group.swappedStock[object];
+      const usableLength = group.instance.Objects[object].Height - kerf;
       const panels: PlacedPanel[] = [];
       const offcuts: Offcut[] = [];
 
       function visit(node: JsonNode, x: number, y: number): CutNode {
+        const width = Math.max(0, node.Length - kerf);
+        const height = Math.max(0, node.Height - kerf);
+        // El cuarto de vuelta devuelve el árbol al sistema de coordenadas del tablero.
         const rect = {
-          x: x / factor,
-          y: y / factor,
-          width: Math.max(0, node.Length - kerf) / factor,
-          height: Math.max(0, node.Height - kerf) / factor,
+          x: (trim.left + (swapped ? usableLength - y - height : x)) / factor,
+          y: (trim.top + (swapped ? x : y)) / factor,
+          width: (swapped ? height : width) / factor,
+          height: (swapped ? width : height) / factor,
         };
         if (node.Type === "Item") {
           const panel = group.panels[node.Item];
           const part = group.instance.Items[node.Item];
-          const rotation = part.RotationByObject?.[object];
+          const required =
+            part.Rotation === "Fixed" ||
+            part.RotationByObject?.[object] != null;
           const rotated =
-            node.Length !== scale(panel.length) + kerf ||
-            node.Height !== scale(panel.width) + kerf ||
-            (scale(panel.length) === scale(panel.width) &&
-              (rotation === "Rotated" ||
-                (part.Rotation === "Fixed" && panel.grain !== stock.grain)));
+            scale(panel.length) === scale(panel.width)
+              ? required && panel.grain !== stock.grain
+              : rect.width !== scale(panel.length) / factor;
           remaining[node.Item]--;
           const placed = { ...rect, panelId: panel.id, rotated };
           panels.push(placed);
@@ -282,8 +293,13 @@ export function fromSolverSolution(group: SolverGroup, json?: string): Layout {
         return {
           ...rect,
           type: "structure",
-          orientation: node.Orientation,
-          children,
+          orientation: swapped
+            ? node.Orientation === "H"
+              ? "V"
+              : "H"
+            : node.Orientation,
+          children:
+            swapped && node.Orientation === "H" ? children.reverse() : children,
         };
       }
 
@@ -291,7 +307,7 @@ export function fromSolverSolution(group: SolverGroup, json?: string): Layout {
         stockId: stock.id,
         panels,
         offcuts,
-        root: visit(root, trim.left, trim.top),
+        root: visit(root, 0, 0),
       };
     },
   );

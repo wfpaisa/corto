@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { store } from "$lib/store.svelte";
+  import { downloadProject, importProjectFile } from "$lib/persist";
+  import { toCompact } from "$lib/url/compact";
+  import { toReadable } from "$lib/url/readable";
   import { createTheme } from "$lib/theme.svelte";
   import Icon from "./Icon.svelte";
   import Button from "./ui/Button.svelte";
@@ -19,8 +23,82 @@
   );
   const currentTheme = $derived(themes[themeIndex]);
   const nextTheme = $derived(themes[(themeIndex + 1) % themes.length]);
-  let projectName = $state("Proyecto sin título");
+  let { notify }: { notify: (message: string, error?: boolean) => void } =
+    $props();
+  let fileInput = $state<HTMLInputElement>();
+
+  async function importFile(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    try {
+      store.replaceProject(await importProjectFile(file));
+      notify("Proyecto importado");
+    } catch (error) {
+      notify(
+        error instanceof Error
+          ? error.message
+          : "No se pudo importar el proyecto.",
+        true,
+      );
+    }
+  }
+
+  async function copyLink(readable: boolean) {
+    try {
+      // ClipboardItem mantiene el gesto del usuario durante la compresión asíncrona.
+      const hash = readable
+        ? toReadable(store.project)
+        : toCompact(store.project);
+      const base = location.href.split("#")[0];
+      const text = Promise.resolve(hash).then(
+        (value) => new Blob([base + value], { type: "text/plain" }),
+      );
+      await navigator.clipboard.write([
+        new ClipboardItem({ "text/plain": text }),
+      ]);
+      notify("Enlace copiado");
+    } catch {
+      notify("No se pudo copiar el enlace.", true);
+    }
+  }
 </script>
+
+{#snippet saveItems(close: () => void)}
+  <MenuItem
+    onclick={() => {
+      close();
+      downloadProject(store.project);
+    }}>Descargar archivo</MenuItem
+  >
+  <MenuItem
+    onclick={() => {
+      close();
+      fileInput?.click();
+    }}>Importar archivo</MenuItem
+  >
+  <MenuItem
+    onclick={() => {
+      close();
+      void copyLink(false);
+    }}>Copiar link</MenuItem
+  >
+  <MenuItem
+    onclick={() => {
+      close();
+      void copyLink(true);
+    }}>Copiar link legible</MenuItem
+  >
+{/snippet}
+
+<input
+  type="file"
+  accept=".json,application/json"
+  aria-label="Importar archivo del proyecto"
+  bind:this={fileInput}
+  onchange={(event) => void importFile(event.currentTarget)}
+  hidden
+/>
 
 <header class="top-bar">
   <div class="project">
@@ -30,7 +108,9 @@
       aria-label="Nombre del proyecto"
       placeholder="Proyecto sin título"
       class="project-name"
-      bind:value={projectName}
+      value={store.project.name}
+      oninput={(event) => store.setName(event.currentTarget.value)}
+      onblur={() => store.endEdit()}
     />
   </div>
   <div class="actions">
@@ -39,10 +119,17 @@
       Calcular
     </Button>
     <div class="desktop-actions">
-      <Button disabled>
-        Guardar
-        <Icon name="arrow-down-01" size={14} />
-      </Button>
+      <Dropdown align="right">
+        {#snippet trigger({ open, toggle })}
+          <Button aria-expanded={open} onclick={toggle}>
+            Guardar
+            <Icon name="arrow-down-01" size={14} />
+          </Button>
+        {/snippet}
+        {#snippet children(close)}
+          {@render saveItems(close)}
+        {/snippet}
+      </Dropdown>
       <Button variant="ghost" disabled>IA</Button>
       <Button
         variant="ghost"
@@ -70,7 +157,8 @@
           </Button>
         {/snippet}
         {#snippet children(close)}
-          <MenuItem disabled>Guardar</MenuItem>
+          {@render saveItems(close)}
+          <MenuSeparator />
           <MenuItem disabled>IA</MenuItem>
           <MenuItem disabled>Ajustes</MenuItem>
           <MenuSeparator />

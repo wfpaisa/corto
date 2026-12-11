@@ -1,0 +1,187 @@
+import { createProject, newId, normalizeProject, type Project } from "./model";
+import type { Layout } from "./solver/adapter";
+
+type RowTable = "panels" | "stock" | "edgeBands";
+type Row<Table extends RowTable> = Project[Table][number];
+type RowInput<Table extends RowTable> = Omit<Row<Table>, "id">;
+type Selection = { table: "panels" | "stock"; rowId: string; column: string };
+
+const HISTORY_LIMIT = 100;
+const GROUP_INTERVAL_MS = 500;
+
+export function createProjectStore() {
+  let project = $state.raw(createProject());
+  let layout = $state.raw<Layout | null>(null);
+  let selection = $state<Selection | null>(null);
+  const ui = $state({
+    view: "list" as "list" | "drawing" | "results",
+    tabletResultsOpen: true,
+  });
+
+  let past = $state.raw<Project[]>([]);
+  let future = $state.raw<Project[]>([]);
+  let lastEdit: { key: string; time: number } | undefined;
+
+  function apply(next: Project, clearSelection = false, keepLayout = false) {
+    project = next;
+    if (!keepLayout) layout = null;
+    if (
+      clearSelection ||
+      (selection &&
+        !next[selection.table].some(({ id }) => id === selection?.rowId))
+    ) {
+      selection = null;
+    }
+  }
+
+  function commit(
+    next: Project,
+    key?: string,
+    clearSelection = false,
+    keepLayout = false,
+  ) {
+    if (JSON.stringify(next) === JSON.stringify(project)) return;
+    const time = performance.now();
+    if (
+      !key ||
+      lastEdit?.key !== key ||
+      time - lastEdit.time >= GROUP_INTERVAL_MS
+    ) {
+      past = [...past.slice(1 - HISTORY_LIMIT), project];
+    }
+    future = [];
+    lastEdit = key ? { key, time } : undefined;
+    apply(next, clearSelection, keepLayout);
+  }
+
+  return {
+    get project() {
+      return project;
+    },
+    get layout() {
+      return layout;
+    },
+    set layout(value: Layout | null) {
+      layout = value;
+    },
+    get selection() {
+      return selection;
+    },
+    set selection(value: Selection | null) {
+      selection = value;
+    },
+    ui,
+    get canUndo() {
+      return past.length > 0;
+    },
+    get canRedo() {
+      return future.length > 0;
+    },
+
+    initialize(next: Project) {
+      past = [];
+      future = [];
+      lastEdit = undefined;
+      apply(next, true);
+    },
+    replaceProject(next: Project) {
+      commit(normalizeProject(next), undefined, true);
+    },
+    undo() {
+      const previous = past.at(-1);
+      if (!previous) return;
+      future = [...future, project];
+      past = past.slice(0, -1);
+      lastEdit = undefined;
+      apply(previous, true);
+    },
+    redo() {
+      const next = future.at(-1);
+      if (!next) return;
+      past = [...past, project];
+      future = future.slice(0, -1);
+      lastEdit = undefined;
+      apply(next, true);
+    },
+    endEdit() {
+      lastEdit = undefined;
+    },
+    setName(name: string) {
+      commit({ ...project, name }, "name", false, true);
+    },
+    updateOptions(patch: Partial<Project["options"]>) {
+      const keys = Object.keys(patch);
+      commit(
+        { ...project, options: { ...project.options, ...patch } },
+        keys.length === 1 ? `options.${keys[0]}` : undefined,
+      );
+    },
+    updateSettings(
+      patch: Partial<Omit<Project["settings"], "trim">> & {
+        trim?: Partial<Project["settings"]["trim"]>;
+      },
+    ) {
+      const { trim, ...rest } = patch;
+      const settings = {
+        ...project.settings,
+        ...rest,
+        trim: { ...project.settings.trim, ...trim },
+      };
+      const keys = [
+        ...Object.keys(rest),
+        ...Object.keys(trim ?? {}).map((side) => `trim.${side}`),
+      ];
+      commit(
+        { ...project, settings },
+        keys.length === 1 ? `settings.${keys[0]}` : undefined,
+      );
+    },
+    addRow<Table extends RowTable>(
+      table: Table,
+      input: RowInput<Table>,
+    ): string {
+      const id = newId();
+      commit({ ...project, [table]: [...project[table], { ...input, id }] });
+      return id;
+    },
+    updateRow<Table extends RowTable>(
+      table: Table,
+      id: string,
+      patch: Partial<RowInput<Table>>,
+    ) {
+      const fields = Object.keys(patch);
+      const key =
+        fields.length === 1
+          ? JSON.stringify([table, id, fields[0]])
+          : undefined;
+      const rows = project[table].map((row) =>
+        row.id === id ? { ...row, ...patch, id } : row,
+      );
+      commit({ ...project, [table]: rows }, key);
+    },
+    removeRow(table: RowTable, id: string) {
+      const next = {
+        ...project,
+        [table]: project[table].filter((row) => row.id !== id),
+      };
+      if (table === "edgeBands") {
+        next.panels = project.panels.map((panel) => {
+          const { top, left, bottom, right } = panel.edges;
+          if (![top, left, bottom, right].includes(id)) return panel;
+          return {
+            ...panel,
+            edges: {
+              top: top === id ? null : top,
+              left: left === id ? null : left,
+              bottom: bottom === id ? null : bottom,
+              right: right === id ? null : right,
+            },
+          };
+        });
+      }
+      commit(next);
+    },
+  };
+}
+
+export const store = createProjectStore();
