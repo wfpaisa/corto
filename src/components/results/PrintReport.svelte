@@ -2,6 +2,7 @@
   import { bandColors } from "$lib/edges";
   import { sheetCuts } from "$lib/cuts";
   import { measurementFormat } from "$lib/dimensions";
+  import { prefs } from "$lib/prefs.svelte";
   import type { Project } from "$lib/model";
   import type { Layout } from "$lib/solver/adapter";
   import type { layoutStats } from "$lib/stats";
@@ -36,6 +37,7 @@
   const groups = $derived(layout.sheets.map(sheetCuts));
 </script>
 
+<!-- El plano impreso sigue los botones del plano: colores, cotas, numeración y tamaño del texto. -->
 <div class="print-report">
   {#each layout.sheets as sheet, index (index)}
     {@const board = stock.get(sheet.stockId)}
@@ -50,10 +52,11 @@
           board={boardView(length, width, "horizontal")}
           {panels}
           cuts={groups[index]}
-          showCuts
+          showCuts={prefs.numbers}
           width={680}
-          dimensions
-          colors
+          textScale={prefs.textScale}
+          dimensions={prefs.dimensions}
+          colors={prefs.colors}
           labels={project.options.labels}
           grain={project.options.grain}
           edgeColors={project.options.edging
