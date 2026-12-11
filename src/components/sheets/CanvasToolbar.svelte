@@ -9,6 +9,7 @@
     numbers = $bindable(false),
     hasLayout,
     zoom,
+    minZoom,
     textScale = $bindable(1),
     adjustZoom,
     fit,
@@ -20,6 +21,7 @@
     numbers: boolean;
     hasLayout: boolean;
     zoom: number;
+    minZoom: number;
     textScale: number;
     adjustZoom: (factor: number) => void;
     fit: () => void;
@@ -42,7 +44,7 @@
       variant="ghost"
       class="btn-icon"
       tip="Alejar"
-      disabled={!hasLayout || zoom <= 0.25}
+      disabled={!hasLayout || zoom <= minZoom}
       onclick={() => adjustZoom(1 / 1.25)}
       ><Icon name="zoom-out" size={18} /></Button
     >
@@ -67,8 +69,9 @@
       class="btn-icon"
       tip="Reducir tamaño de texto"
       aria-label="A− Reducir tamaño de texto"
-      disabled={!hasLayout || textScale <= 0.6}
-      onclick={() => (textScale = Math.max(0.6, textScale - 0.15))}
+      disabled={!hasLayout || textScale <= 0.8}
+      onclick={() =>
+        (textScale = Math.max(8, Math.round(textScale * 10) - 1) / 10)}
       ><span aria-hidden="true">A−</span></Button
     >
     <Button
@@ -76,8 +79,9 @@
       class="btn-icon"
       tip="Aumentar tamaño de texto"
       aria-label="A+ Aumentar tamaño de texto"
-      disabled={!hasLayout || textScale >= 2}
-      onclick={() => (textScale = Math.min(2, textScale + 0.15))}
+      disabled={!hasLayout || textScale >= 1.8}
+      onclick={() =>
+        (textScale = Math.min(18, Math.round(textScale * 10) + 1) / 10)}
       ><span aria-hidden="true">A+</span></Button
     >
   </div>

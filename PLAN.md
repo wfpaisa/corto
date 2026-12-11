@@ -304,3 +304,9 @@ Cada etapa termina con `pnpm check` en verde y un commit
   zoom, cotas con marcas diagonales, rayados, corte guiado e impresión con tinta azul.
   *Acepta*: el ejemplo calculado se verifica en 1440 × 900 y 390 × 844, en ambos
   temas, con capturas en `docs/revision/`. Pasan `pnpm check` y `pnpm build`.
+- [x] **Corrección de legibilidad del plano**. Texto y líneas de tamaño fijo en
+  pantalla, cotas ocultas consultables, números de corte con detección de solapes
+  y ajuste automático al ancho con un mínimo de 240 px por tablero.
+  *Acepta*: pruebas de colocación de etiquetas y verificación con Playwright en
+  1440 × 900 y 390 × 844, en ambos temas. Capturas en
+  `docs/revision/legibilidad-*.png`. Pasan `pnpm check` y `pnpm build`.

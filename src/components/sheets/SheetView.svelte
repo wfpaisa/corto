@@ -1,4 +1,13 @@
 <script lang="ts">
+  import { onMount } from "svelte";
+  import { SvelteMap } from "svelte/reactivity";
+  import {
+    centeredBox,
+    placeCutBadge,
+    placeRectLabels,
+    SHEET_GUTTER_PX,
+    SHEET_PADDING_PX,
+  } from "$lib/labels";
   import type { Cut } from "$lib/cuts";
   import type { Panel, Stock } from "$lib/model";
   import type { PlacedPanel, Rect, SheetLayout } from "$lib/solver/adapter";
@@ -16,7 +25,6 @@
     index,
     displayIndex = index,
     width,
-    zoom = 1,
     textScale = 1,
     format,
     formatDimensions,
@@ -41,7 +49,6 @@
     count?: number;
     index: number;
     width: number;
-    zoom?: number;
     textScale?: number;
     format: (value: number) => string;
     formatDimensions: (length: number, width: number) => string;
@@ -58,29 +65,149 @@
   const id = $props.id();
   const boardWidth = $derived(stock.length);
   const boardHeight = $derived(stock.width);
-  const unit = $derived(boardWidth / Math.max(1, width - 58));
-  const font = $derived(unit * 13 * textScale);
-  const pad = $derived(unit * 12);
-  const gutter = $derived(unit * 46);
-  const boardHeightPx = $derived(((boardHeight + pad + gutter) / unit) * zoom);
-  const horizontalPeers = $derived(
-    hovered && sheet.panels.includes(hovered)
-      ? sheet.panels.filter(
-          (piece) =>
-            piece.panelId === hovered?.panelId &&
-            Math.abs(piece.y + piece.height - hovered.y - hovered.height) <
-              unit / 10,
-        )
-      : [],
+  const unit = $derived(
+    boardWidth / (width - SHEET_PADDING_PX - SHEET_GUTTER_PX),
   );
-  const verticalPeers = $derived(
-    hovered && sheet.panels.includes(hovered)
-      ? sheet.panels.filter(
-          (piece) =>
-            piece.panelId === hovered?.panelId &&
-            Math.abs(piece.x + piece.width - hovered.x - hovered.width) <
-              unit / 10,
-        )
+  const fontPx = $derived(Math.max(10, 12 * textScale));
+  const font = $derived(unit * fontPx);
+  const pad = $derived(unit * SHEET_PADDING_PX);
+  const gutter = $derived(unit * SHEET_GUTTER_PX);
+  const boardHeightPx = $derived(
+    boardHeight / unit + SHEET_PADDING_PX + SHEET_GUTTER_PX,
+  );
+  let metrics = $state.raw<{
+    context: CanvasRenderingContext2D;
+    family: string;
+  }>();
+  let revealed = $state.raw<Rect | null>(null);
+
+  onMount(() => {
+    const context = document.createElement("canvas").getContext("2d");
+    if (context) {
+      const family = getComputedStyle(
+        document.documentElement,
+      ).getPropertyValue("--bp-font");
+      metrics = { context, family };
+    }
+  });
+
+  function measureText(text: string, weight = 400) {
+    let widthPx = text.length * fontPx * 0.65;
+    if (metrics) {
+      metrics.context.font = `${weight} ${fontPx}px ${metrics.family}`;
+      widthPx = metrics.context.measureText(text).width;
+    }
+    return { width: (widthPx + 2) * unit, height: font * 1.1 };
+  }
+
+  const placedLabels = $derived.by(() => {
+    const byRect = new SvelteMap<Rect, ReturnType<typeof placeRectLabels>>();
+    for (const rect of [...sheet.offcuts, ...sheet.panels]) {
+      const panel =
+        "panelId" in rect ? panels.get(rect.panelId)?.panel : undefined;
+      byRect.set(
+        rect,
+        placeRectLabels(
+          rect,
+          {
+            width: dimensions ? format(rect.width) : undefined,
+            height: dimensions ? format(rect.height) : undefined,
+            name: labels ? panel?.label : undefined,
+          },
+          (text, bold) => measureText(text, bold ? 650 : 400),
+          2 * unit,
+        ),
+      );
+    }
+    return byRect;
+  });
+
+  function hasHiddenMeasures(rect: Rect) {
+    return (
+      dimensions &&
+      placedLabels.get(rect)?.filter(({ kind }) => kind !== "name").length !== 2
+    );
+  }
+
+  const guideRect = $derived(
+    activeCut && guiding
+      ? {
+          ...activeCut.origin,
+          width: activeCut.panel.w,
+          height: activeCut.panel.h,
+        }
+      : null,
+  );
+  const inspected = $derived(
+    guiding
+      ? guideRect
+      : dimensions && revealed && placedLabels.has(revealed)
+        ? revealed
+        : dimensions && hovered && placedLabels.has(hovered)
+          ? hovered
+          : null,
+  );
+  const callout = $derived.by(() => {
+    if (!inspected) return null;
+    const text = formatDimensions(inspected.width, inspected.height);
+    const size = measureText(text, 650);
+    size.width += 10 * unit;
+    size.height += 5 * unit;
+    const anchor = {
+      x: inspected.x + inspected.width / 2,
+      y: inspected.y + inspected.height / 2,
+    };
+    if (guiding && activeCut) {
+      if (activeCut.axis === "x") {
+        anchor.x =
+          inspected.x +
+          activeCut.at +
+          (activeCut.at > inspected.width / 2 ? -1 : 1) *
+            (size.width / 2 + 6 * unit);
+      } else {
+        anchor.y =
+          inspected.y +
+          activeCut.at +
+          (activeCut.at > inspected.height / 2 ? -1 : 1) *
+            (size.height / 2 + 6 * unit);
+      }
+    }
+    const center = {
+      x: Math.min(
+        boardWidth - size.width / 2,
+        Math.max(size.width / 2, anchor.x),
+      ),
+      y: Math.min(
+        boardHeight - size.height / 2,
+        Math.max(size.height / 2, anchor.y),
+      ),
+    };
+    return { text, center, box: centeredBox(center, size) };
+  });
+
+  const rulerOffset = 14;
+  const rulerTextY = $derived(font / 2 + 5 * unit);
+  const rulerLabels = $derived(
+    dimensions
+      ? [
+          centeredBox(
+            {
+              x: boardWidth / 2,
+              y: boardHeight + rulerOffset * unit + rulerTextY,
+            },
+            measureText(format(boardWidth)),
+          ),
+          centeredBox(
+            {
+              x: boardWidth + rulerOffset * unit + rulerTextY,
+              y: boardHeight / 2,
+            },
+            {
+              width: font * 1.1,
+              height: measureText(format(boardHeight)).width,
+            },
+          ),
+        ]
       : [],
   );
 
@@ -95,6 +222,30 @@
           ? [activeCut]
           : [],
   );
+
+  const cutBadges = $derived.by(() => {
+    if (!visibleCuts.length) return [];
+    const occupied = [
+      ...rulerLabels,
+      ...Array.from(placedLabels.values()).flatMap((labels) =>
+        labels.map(({ box }) => box),
+      ),
+    ];
+    if (callout) occupied.push(callout.box);
+    return visibleCuts.map((cut) => {
+      const vertical = cut.axis === "x";
+      const start = {
+        x: cut.origin.x + (vertical ? cut.at : 0),
+        y: cut.origin.y + (vertical ? 0 : cut.at),
+      };
+      const size = measureText(String(cut.n), 750);
+      size.width += 8 * unit;
+      size.height += 4 * unit;
+      const badge = placeCutBadge(start, cut.length, vertical, size, occupied);
+      occupied.push(badge.box);
+      return { cut, vertical, start, ...badge };
+    });
+  });
 
   function rectKey(rect: Rect) {
     return [rect.x, rect.y, rect.width, rect.height]
@@ -118,14 +269,8 @@
   }
 </script>
 
-{#snippet ruler(
-  value: number,
-  x: number,
-  y: number,
-  offset: number,
-  vertical = false,
-)}
-  {@const distance = unit * offset}
+{#snippet ruler(value: number, x: number, y: number, vertical = false)}
+  {@const distance = unit * rulerOffset}
   {@const tick = unit * 2.5}
   {@const extension = -distance + unit * 2}
   <g
@@ -141,42 +286,24 @@
     <path
       d={`M0 0 H${value} M${-tick} ${tick} l${2 * tick} ${-2 * tick} M${value - tick} ${tick} l${2 * tick} ${-2 * tick}`}
     />
-    <text
-      x={value / 2}
-      y={Math.min(font, unit * 16) + unit * 2}
-      font-size={font}>{format(value)}</text
-    >
+    <text x={value / 2} y={rulerTextY} font-size={font}>{format(value)}</text>
   </g>
 {/snippet}
 
 {#snippet measures(rect: Rect, offcut = false)}
-  {@const w = format(rect.width)}
-  {@const h = format(rect.height)}
-  {@const top = Math.min(
-    font,
-    rect.width / (w.length * 0.65 + 0.6),
-    rect.height / 2.4,
-  )}
-  {@const side = Math.min(
-    font,
-    rect.height / (h.length * 0.65 + 0.6),
-    rect.width / 2.4,
-  )}
   <g class="measures" class:offcut aria-hidden="true">
-    {#if top >= unit * 4}
-      <text x={rect.width / 2} y={top * 1.03} font-size={top}>{w}</text>
-    {/if}
-    {#if side >= unit * 4}
+    {#each placedLabels.get(rect) ?? [] as { kind, text, center, vertical } (kind)}
       <text
-        transform={`translate(${side * 1.03} ${rect.height / 2}) rotate(-90)`}
-        font-size={side}>{h}</text
+        class:label={kind === "name"}
+        transform={`translate(${center.x} ${center.y})${vertical ? " rotate(-90)" : ""}`}
+        font-size={font}>{text}</text
       >
-    {/if}
+    {/each}
   </g>
 {/snippet}
 
 <figure class="sheet" data-sheet={index}>
-  <figcaption>
+  <figcaption style:font-size={`${fontPx}px`}>
     <span
       >Tablero {displayIndex + 1}{#if stock.label}
         · {stock.label}{/if}{#if stock.material}
@@ -189,12 +316,12 @@
   </figcaption>
   <svg
     aria-label={`Plano del tablero ${displayIndex + 1}`}
-    width={width * zoom}
+    {width}
     height={boardHeightPx}
     viewBox={`${-pad} ${-pad} ${boardWidth + pad + gutter} ${boardHeight + pad + gutter}`}
   >
     <defs>
-      {#each Object.entries( { offcut: 7, waste: 3.5, completed: 7 } ) as [kind, spacing] (kind)}
+      {#each Object.entries( { offcut: 6, waste: 3, completed: 6 } ) as [kind, spacing] (kind)}
         {@const step = unit * spacing}
         <pattern
           id={`${id}-${kind}`}
@@ -203,7 +330,11 @@
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(45)"
         >
-          <path class="hatch" d={`M${step / 2} 0 v${step}`} />
+          <path
+            class="hatch"
+            stroke-width={unit * 0.85}
+            d={`M${step / 2} 0 v${step}`}
+          />
         </pattern>
       {/each}
       {#each [true, false] as horizontal (horizontal)}
@@ -214,28 +345,45 @@
           patternUnits="userSpaceOnUse"
           patternTransform={horizontal ? undefined : "rotate(90)"}
         >
-          <path class="grain" d={`M0 ${unit * 3.5} h${unit * 7}`} />
+          <path
+            class="grain"
+            stroke-width={unit * 0.65}
+            d={`M0 ${unit * 3.5} h${unit * 7}`}
+          />
         </pattern>
       {/each}
     </defs>
     {#each sheet.offcuts as offcut (offcut)}
+      {@const name = `${offcut.waste ? "Desperdicio" : "Sobrante"} · ${formatDimensions(offcut.width, offcut.height)}`}
+      {@const inspectable = select && !guiding && hasHiddenMeasures(offcut)}
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex (Los sobrantes con cotas ocultas tienen un botón para revelarlas.) -->
       <g
-        transform={`translate(${offcut.x} ${offcut.y})`}
         class:waste={offcut.waste}
+        role={inspectable ? "button" : undefined}
+        tabindex={inspectable ? 0 : undefined}
+        aria-label={name}
+        onfocus={inspectable ? () => (revealed = offcut) : undefined}
+        onblur={inspectable ? () => (revealed = null) : undefined}
+        onclick={inspectable ? () => (revealed = offcut) : undefined}
+        onkeydown={inspectable
+          ? (event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                revealed = offcut;
+              }
+            }
+          : undefined}
       >
-        <title
-          >{offcut.waste ? "Desperdicio" : "Sobrante"} · {formatDimensions(
-            offcut.width,
-            offcut.height,
-          )}</title
-        >
+        <title>{name}</title>
         <rect
           class="offcut-hatch"
+          x={offcut.x}
+          y={offcut.y}
           width={offcut.width}
           height={offcut.height}
           fill={`url(#${id}-${offcut.waste ? "waste" : "offcut"})`}
         />
-        {#if dimensions}{@render measures(offcut, true)}{/if}
+        {@render measures(offcut, true)}
       </g>
     {/each}
     {#each sheet.panels as piece (piece)}
@@ -246,21 +394,16 @@
         {@const name = [label, formatDimensions(piece.width, piece.height)]
           .filter(Boolean)
           .join(" · ")}
-        {@const labelFont = Math.min(
-          font,
-          piece.height / 4,
-          piece.width / Math.max(3, label.length * 0.65 + (dimensions ? 5 : 2)),
-        )}
         <g
           class="piece"
           class:tinted={colors}
           class:highlight={piece.panelId === hovered?.panelId ||
-            piece.panelId === selectedId}
+            piece.panelId === selectedId ||
+            piece === revealed}
           data-panel-id={piece.panelId}
           style:--piece-tint={colors
             ? `var(--bp-tint-${info.color})`
             : undefined}
-          transform={`translate(${piece.x} ${piece.y})`}
         >
           <!-- svelte-ignore a11y_no_noninteractive_tabindex (El plano interactivo asigna role="button" a las piezas.) -->
           <g
@@ -268,11 +411,32 @@
             role={select ? "button" : undefined}
             tabindex={select && !guiding ? 0 : undefined}
             aria-label={name}
+            transform={`translate(${piece.x} ${piece.y})`}
             onpointerenter={(event) => {
-              if (event.pointerType !== "touch") hover?.(piece);
+              if (event.pointerType !== "touch") {
+                revealed = null;
+                hover?.(piece);
+              }
             }}
             onpointerleave={() => hover?.(null)}
-            onclick={select ? () => select?.(piece.panelId) : undefined}
+            onfocus={() => hover?.(piece)}
+            onblur={() => hover?.(null)}
+            onclick={select
+              ? (event) => {
+                  if (guiding) return;
+                  if (
+                    "pointerType" in event &&
+                    event.pointerType === "touch" &&
+                    hasHiddenMeasures(piece) &&
+                    revealed !== piece
+                  ) {
+                    revealed = piece;
+                    return;
+                  }
+                  revealed = null;
+                  select(piece.panelId);
+                }
+              : undefined}
             onkeydown={(event) => {
               if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
@@ -294,32 +458,14 @@
               />
             {/if}
           </g>
-          {#if dimensions}{@render measures(piece)}{/if}
-          {#if label && labelFont >= unit * 4}
-            <text
-              class="label"
-              aria-hidden="true"
-              x={piece.width / 2}
-              y={piece.height / 2}
-              font-size={labelFont}
-              dominant-baseline="central">{label}</text
-            >
-          {/if}
+          {@render measures(piece)}
         </g>
       {/if}
     {/each}
     <rect class="board-edge" width={boardWidth} height={boardHeight} />
     {#if dimensions}
-      {@render ruler(boardWidth, 0, boardHeight, 16)}
-      {@render ruler(boardHeight, boardWidth, 0, 16, true)}
-    {/if}
-    {#if dimensions && hovered && !guiding}
-      {#each horizontalPeers as peer (peer)}
-        {@render ruler(peer.width, peer.x, peer.y + peer.height, 5)}
-      {/each}
-      {#each verticalPeers as peer (peer)}
-        {@render ruler(peer.height, peer.x + peer.width, peer.y, 5, true)}
-      {/each}
+      {@render ruler(boardWidth, 0, boardHeight)}
+      {@render ruler(boardHeight, boardWidth, 0, true)}
     {/if}
     {#if guiding}
       {@const x = activeCut?.origin.x ?? 0}
@@ -342,29 +488,33 @@
         />
       {/each}
     {/if}
-    {#each visibleCuts as cut (cut.n)}
-      {@const vertical = cut.axis === "x"}
-      {@const x = cut.origin.x + (vertical ? cut.at : 0)}
-      {@const y = cut.origin.y + (vertical ? 0 : cut.at)}
+    {#each cutBadges as { cut, vertical, start } (cut.n)}
       <g
         class="cut"
         class:vertical
         class:active={cut === activeCut}
         data-active-cut={cut === activeCut ? "" : undefined}
-        transform={`translate(${x} ${y})`}
         aria-label={`Corte ${cut.n}`}
       >
-        <path d={`M0 0 ${vertical ? "v" : "h"} ${cut.length}`} />
-        <text
-          x={vertical ? 0 : cut.length / 2}
-          y={vertical
-            ? cut.length / 2 - Math.min(cut.length / 4, font * 1.5)
-            : 0}
-          font-size={font}
-          dominant-baseline="central">{cut.n}</text
-        >
+        <path
+          d={`M${start.x} ${start.y} ${vertical ? "v" : "h"} ${cut.length}`}
+        />
       </g>
     {/each}
+    {#each cutBadges as { cut, vertical, center, box } (cut.n)}
+      <g class="cut" class:vertical aria-hidden="true">
+        <rect class="badge" {...box} rx={box.height / 2} />
+        <text x={center.x} y={center.y} font-size={font}>{cut.n}</text>
+      </g>
+    {/each}
+    {#if callout}
+      <g class="callout" role="tooltip">
+        <rect {...callout.box} rx={4 * unit} />
+        <text x={callout.center.x} y={callout.center.y} font-size={font}
+          >{callout.text}</text
+        >
+      </g>
+    {/if}
   </svg>
 </figure>
 
@@ -384,7 +534,6 @@
     overflow-wrap: anywhere;
     color: var(--bp-ink);
     font-family: var(--bp-font);
-    font-size: var(--text-xs);
     font-weight: 650;
   }
   .count {
@@ -401,9 +550,10 @@
   }
   text {
     text-anchor: middle;
+    dominant-baseline: central;
     fill: var(--bp-ink);
   }
-  path,
+  path:not(.hatch, .grain),
   rect {
     vector-effect: non-scaling-stroke;
   }
@@ -436,17 +586,19 @@
     stroke-width: 2px;
     filter: drop-shadow(0 0 3px var(--bp-halo));
   }
+  g[role="button"]:focus-visible > .offcut-hatch {
+    stroke: var(--bp-highlight);
+    stroke-width: 2px;
+  }
   .offcut-hatch {
     stroke: var(--bp-ink-soft);
     stroke-width: 0.75px;
   }
   .hatch {
     stroke: var(--bp-hatch);
-    stroke-width: 0.85px;
   }
   .grain {
     stroke: var(--bp-grain);
-    stroke-width: 0.65px;
   }
   .offcut text {
     fill: var(--bp-measure-soft);
@@ -454,13 +606,14 @@
   .waste .offcut-hatch {
     opacity: 0.44;
   }
-  .label {
+  .label,
+  .callout {
     font-weight: 650;
   }
   .ruler,
   .cut,
   .measures,
-  .label {
+  .callout {
     pointer-events: none;
   }
   .ruler path {
@@ -471,8 +624,7 @@
     stroke: var(--bp-ink-soft);
   }
   .ruler text,
-  .offcut text,
-  .cut text {
+  .measures text {
     paint-order: stroke;
     stroke: var(--bp-bg);
     stroke-width: 3px;
@@ -503,6 +655,12 @@
     stroke-width: 3px;
     paint-order: stroke;
     filter: drop-shadow(0 0 2px var(--bp-halo));
+  }
+  .badge,
+  .callout rect {
+    fill: var(--bp-bg);
+    stroke: var(--cut-color, var(--bp-ink));
+    stroke-width: 1px;
   }
   .cut text {
     fill: var(--cut-color);

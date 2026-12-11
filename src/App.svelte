@@ -70,6 +70,7 @@
   let settingsOpen = $state(false);
   let aiOpen = $state(false);
   let printing = $state(false);
+  let fitRequest = $state(0);
 
   function beforePrint() {
     flushSync(() => (printing = true));
@@ -153,6 +154,7 @@
         },
         onSolution(layout) {
           if (run === current && isCurrent()) {
+            if (!hasSolution) fitRequest++;
             hasSolution = true;
             store.setLayout(layout, input);
           }
@@ -312,6 +314,7 @@
     {#if store.stale}{@render staleNotice()}{/if}
     <SheetCanvas
       layout={result?.layout ?? null}
+      {fitRequest}
       project={result?.project ?? store.project}
       settings={store.project.settings}
       {activeCut}

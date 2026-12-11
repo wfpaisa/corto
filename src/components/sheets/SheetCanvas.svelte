@@ -2,6 +2,7 @@
   import { tick, untrack } from "svelte";
   import { SvelteMap } from "svelte/reactivity";
   import type { Cut } from "$lib/cuts";
+  import { SHEET_GUTTER_PX, SHEET_PADDING_PX } from "$lib/labels";
   import { measurementFormat } from "$lib/dimensions";
   import { store } from "$lib/store.svelte";
   import type { Project, Stock } from "$lib/model";
@@ -12,6 +13,7 @@
 
   let {
     layout,
+    fitRequest,
     project,
     settings,
     activeCut,
@@ -22,6 +24,7 @@
     select,
   }: {
     layout: Layout | null;
+    fitRequest: number;
     project: Project;
     settings: Project["settings"];
     activeCut?: Cut;
@@ -46,7 +49,13 @@
   let gesture = false;
   let start: { x: number; y: number } | undefined;
 
-  const boardWidth = $derived(Math.max(100, viewportWidth - 32));
+  const minBoardWidth = 240;
+  const svgMargins = SHEET_PADDING_PX + SHEET_GUTTER_PX;
+  const fitBoardWidth = $derived(
+    Math.max(minBoardWidth, viewportWidth - 32 - svgMargins),
+  );
+  const minZoom = $derived(minBoardWidth / fitBoardWidth);
+  const currentZoom = $derived(Math.max(minZoom, zoom));
   const format = $derived(measurementFormat(settings));
   const cutsBySheet = $derived.by(() => {
     const groups = layout?.sheets.map(() => [] as Cut[]) ?? [];
@@ -232,8 +241,8 @@
     const anchorY = (y ?? box.top + box.height / 2) - box.top;
     const originX = previousX === undefined ? anchorX : previousX - box.left;
     const originY = previousY === undefined ? anchorY : previousY - box.top;
-    const next = Math.min(8, Math.max(0.25, zoom * factor));
-    const ratio = next / zoom;
+    const next = Math.min(8, Math.max(minZoom, currentZoom * factor));
+    const ratio = next / currentZoom;
     const left = (viewport.scrollLeft + originX) * ratio - anchorX;
     const top = (viewport.scrollTop + originY) * ratio - anchorY;
     zoom = next;
@@ -245,6 +254,12 @@
     zoom = 1;
     viewport.scrollTo(0, viewport.scrollTop);
   }
+
+  $effect(() => {
+    if (!fitRequest) return;
+    fit();
+    viewport.scrollTop = 0;
+  });
 
   function wheel(event: WheelEvent) {
     if (!event.ctrlKey || !sheets.length) return;
@@ -322,7 +337,8 @@
   bind:numbers
   bind:textScale
   hasLayout={!!layout}
-  {zoom}
+  zoom={currentZoom}
+  {minZoom}
   {adjustZoom}
   {fit}
   {clear}
@@ -333,7 +349,7 @@
   class="viewport"
   class:has-sheets={sheets.length}
   class:dragging
-  style:--grid-step={`${12 * zoom}px`}
+  style:--grid-step={`${12 * currentZoom}px`}
   bind:this={viewport}
   bind:clientWidth={viewportWidth}
   bind:clientHeight={viewportHeight}
@@ -404,8 +420,11 @@
           pastSheet={indices.every(
             (sheetIndex) => sheetIndex < (activeCut?.sheetIndex ?? 0),
           )}
-          width={58 + ((boardWidth - 58) * stock.length) / widest}
-          {zoom}
+          width={svgMargins +
+            Math.max(
+              minBoardWidth,
+              (fitBoardWidth * currentZoom * stock.length) / widest,
+            )}
           {textScale}
           format={format.number}
           formatDimensions={format.dimensions}
