@@ -136,3 +136,26 @@ describe("estado del proyecto", () => {
     }
   });
 });
+
+it("conserva el proyecto del plano anterior mientras el resultado está desactualizado", () => {
+  const store = createProjectStore();
+  const input = store.project;
+  const layout = { sheets: [], unplaced: [] };
+  store.setLayout(layout, input);
+  expect(store.stale).toBe(false);
+
+  store.ui.guiding = true;
+  store.ui.guidedStep = 2;
+  store.updateOptions({ kerf: 1 });
+  expect(store.stale).toBe(true);
+  expect(store.result).toEqual({ layout, project: input });
+  expect(store.ui.guiding).toBe(false);
+  expect(store.ui.guidedStep).toBe(2);
+
+  store.undo();
+  expect(store.stale).toBe(false);
+  store.redo();
+  store.setLayout(layout);
+  expect(store.stale).toBe(false);
+  expect(store.ui.guidedStep).toBe(0);
+});

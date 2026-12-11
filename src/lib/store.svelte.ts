@@ -11,20 +11,25 @@ const GROUP_INTERVAL_MS = 500;
 
 export function createProjectStore() {
   let project = $state.raw(createProject());
-  let layout = $state.raw<Layout | null>(null);
+  let result = $state.raw<{ layout: Layout; project: Project } | null>(null);
   let selection = $state<Selection | null>(null);
   const ui = $state({
     view: "list" as "list" | "drawing" | "results",
     tabletResultsOpen: true,
+    sheetIndex: 0,
+    sheetRequest: 0,
+    highlightedCut: null as number | null,
+    guidedStep: 0,
+    guiding: false,
   });
 
   let past = $state.raw<Project[]>([]);
   let future = $state.raw<Project[]>([]);
   let lastEdit: { key: string; time: number } | undefined;
 
-  function apply(next: Project, clearSelection = false, keepLayout = false) {
+  function apply(next: Project, clearSelection = false) {
     project = next;
-    if (!keepLayout) layout = null;
+    ui.guiding = false;
     if (
       clearSelection ||
       (selection &&
@@ -34,12 +39,7 @@ export function createProjectStore() {
     }
   }
 
-  function commit(
-    next: Project,
-    key?: string,
-    clearSelection = false,
-    keepLayout = false,
-  ) {
+  function commit(next: Project, key?: string, clearSelection = false) {
     if (JSON.stringify(next) === JSON.stringify(project)) return;
     const time = performance.now();
     if (
@@ -51,18 +51,29 @@ export function createProjectStore() {
     }
     future = [];
     lastEdit = key ? { key, time } : undefined;
-    apply(next, clearSelection, keepLayout);
+    apply(next, clearSelection);
   }
 
   return {
     get project() {
       return project;
     },
-    get layout() {
-      return layout;
+    get result() {
+      return result;
     },
-    set layout(value: Layout | null) {
-      layout = value;
+    get stale() {
+      return result !== null && result.project !== project;
+    },
+    setLayout(layout: Layout | null, input = project) {
+      result = layout ? { layout, project: input } : null;
+      ui.sheetIndex = 0;
+      ui.highlightedCut = null;
+      ui.guidedStep = 0;
+      ui.guiding = false;
+    },
+    selectSheet(index: number) {
+      ui.sheetIndex = index;
+      ui.sheetRequest++;
     },
     get selection() {
       return selection;
@@ -82,6 +93,7 @@ export function createProjectStore() {
       past = [];
       future = [];
       lastEdit = undefined;
+      result = null;
       apply(next, true);
     },
     replaceProject(next: Project) {
@@ -114,7 +126,7 @@ export function createProjectStore() {
       lastEdit = undefined;
     },
     setName(name: string) {
-      commit({ ...project, name }, "name", false, true);
+      commit({ ...project, name }, "name");
     },
     updateOptions(patch: Partial<Project["options"]>) {
       const keys = Object.keys(patch);

@@ -287,7 +287,7 @@ Cada etapa termina con `pnpm check` en verde y un commit
   herramientas, resaltado y selección sincronizada con la tabla, numeración de cortes.
   *Acepta*: el ejemplo se ve como las capturas 1 y 7 (con estilo propio), en claro y
   oscuro.
-- [ ] **Etapa 6 — Resultados**: Resumen con pestañas, Secuencia de cortes, Corte
+- [x] **Etapa 6 — Resultados**: Resumen con pestañas, Secuencia de cortes, Corte
   guiado, tarjeta de progreso con "Usar este esquema", modal de Ajustes.
   *Acepta*: los números del resumen cuadran con `stats.ts` (pruebas); la secuencia
   reproduce el plano corte por corte.

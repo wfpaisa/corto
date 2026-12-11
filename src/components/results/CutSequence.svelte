@@ -1,0 +1,193 @@
+<script lang="ts">
+  import type { Cut } from "$lib/cuts";
+  import { measurementFormat } from "$lib/dimensions";
+  import type { Project } from "$lib/model";
+  import type { Rect } from "$lib/solver/adapter";
+  import Icon from "../Icon.svelte";
+  import GuidedCut from "./GuidedCut.svelte";
+
+  let {
+    cuts,
+    sheetCount,
+    settings,
+    selected,
+    disabled,
+    select,
+  }: {
+    cuts: Cut[];
+    sheetCount: number;
+    settings: Project["settings"];
+    selected: Cut | undefined;
+    disabled: boolean;
+    select: (index: number) => void;
+  } = $props();
+
+  const format = $derived(measurementFormat(settings));
+  const groups = $derived.by(() => {
+    const groups = Array.from(
+      { length: sheetCount },
+      () => [] as { cut: Cut; index: number }[],
+    );
+    cuts.forEach((cut, index) => groups[cut.sheetIndex].push({ cut, index }));
+    return groups;
+  });
+
+  function sameArea(a: Rect, b?: Rect) {
+    return b && a.x === b.x && a.y === b.y;
+  }
+</script>
+
+<section aria-labelledby="cuts-title">
+  <header>
+    <Icon name="scissor" size={18} />
+    <h2 id="cuts-title">Secuencia de cortes</h2>
+  </header>
+  <GuidedCut {cuts} {sheetCount} {settings} {disabled} />
+
+  <div class="table-scroll">
+    <table aria-labelledby="cuts-title">
+      <thead>
+        <tr>
+          <th scope="col">#</th>
+          <th scope="col">Panel</th>
+          <th scope="col">Corte</th>
+          <th scope="col">Resultado</th>
+        </tr>
+      </thead>
+      {#each groups as group, sheetIndex (sheetIndex)}
+        <tbody>
+          <tr class="board"
+            ><th scope="rowgroup" colspan="4">Tablero {sheetIndex + 1}</th></tr
+          >
+          {#each group as { cut, index } (cut.n)}
+            <tr class:active={cut === selected} onclick={() => select(index)}>
+              <td
+                ><button
+                  type="button"
+                  aria-label={`Resaltar corte ${cut.n} del tablero ${sheetIndex + 1}`}
+                  aria-pressed={cut === selected}
+                  onclick={(event) => {
+                    event.stopPropagation();
+                    select(index);
+                  }}>{cut.n}</button
+                ></td
+              >
+              <td>{format.dimensions(cut.panel.w, cut.panel.h)}</td>
+              <td>{cut.axis} = {format.number(cut.at)}</td>
+              <td>
+                {#each cut.result as part (part)}
+                  {#if part.width > 0 && part.height > 0 && !sameArea(part, cut.offcut)}
+                    <span>{format.dimensions(part.width, part.height)}</span>
+                  {/if}
+                {/each}
+                {#if cut.offcut}
+                  <small
+                    >sobrante {format.dimensions(
+                      cut.offcut.width,
+                      cut.offcut.height,
+                    )}</small
+                  >
+                {/if}
+              </td>
+            </tr>
+          {:else}
+            <tr
+              ><td colspan="4" class="empty">Sin cortes en este tablero</td></tr
+            >
+          {/each}
+        </tbody>
+      {:else}
+        <tbody
+          ><tr><td colspan="4" class="empty">Sin cortes calculados</td></tr
+          ></tbody
+        >
+      {/each}
+    </table>
+  </div>
+</section>
+
+<style>
+  section {
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-level2);
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-8);
+    padding: var(--sp-12);
+    border-bottom: 1px solid var(--border);
+  }
+  header :global(i) {
+    color: var(--accent-soft-text);
+  }
+  h2 {
+    font-size: var(--text-sm);
+  }
+  .table-scroll {
+    overflow: auto;
+    max-height: min(32rem, 60dvh);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: start;
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+  thead {
+    position: sticky;
+    top: 0;
+    background: var(--bg-field);
+    color: var(--text-secondary);
+  }
+  th,
+  td {
+    padding: var(--sp-6);
+    text-align: start;
+  }
+  tr {
+    border-top: 1px solid var(--border);
+  }
+  tr:has(button) {
+    cursor: pointer;
+  }
+  tr:has(button):hover,
+  tr.active {
+    background: var(--accent-soft);
+  }
+  .board,
+  .empty {
+    color: var(--text-secondary);
+  }
+  .board {
+    background: var(--bg-field);
+  }
+  .empty {
+    text-align: center;
+  }
+  td span,
+  small {
+    display: block;
+  }
+  small {
+    color: var(--text-muted);
+    font-size: inherit;
+  }
+  button {
+    min-width: 1.5rem;
+    padding: var(--sp-4);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--accent-soft-text);
+  }
+  @media (width < 768px) {
+    button {
+      min-height: 44px;
+      min-width: 44px;
+    }
+  }
+</style>

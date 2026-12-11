@@ -1,0 +1,248 @@
+<script lang="ts">
+  import { measurementFormat } from "$lib/dimensions";
+  import type { Project } from "$lib/model";
+  import type { layoutStats, ResultStats } from "$lib/stats";
+  import Icon from "../Icon.svelte";
+  import Select from "../ui/Select.svelte";
+
+  let {
+    stats,
+    project,
+    settings,
+    sheetIndex,
+    selectSheet,
+  }: {
+    stats: ReturnType<typeof layoutStats> | null;
+    project: Project;
+    settings: Project["settings"];
+    sheetIndex: number;
+    selectSheet: (index: number) => void;
+  } = $props();
+
+  const tabs = ["Total", "Tablero", "Ajustes"] as const;
+  let tab = $state<(typeof tabs)[number]>("Total");
+  const format = $derived(measurementFormat(settings));
+  const formatMeters = $derived(
+    new Intl.NumberFormat("es", {
+      maximumFractionDigits: settings.decimals + 2,
+    }).format,
+  );
+  const activeStats = $derived(
+    tab === "Total" ? stats?.total : stats?.sheets[sheetIndex],
+  );
+</script>
+
+{#snippet metric(label: string, value: string | number, percent?: number)}
+  <div>
+    <dt>{label}</dt>
+    <dd>
+      {value}
+      {#if percent !== undefined}<small>{format.number(percent)} %</small>{/if}
+    </dd>
+  </div>
+{/snippet}
+
+{#snippet metrics(value: ResultStats)}
+  <dl>
+    <div>
+      <dt>Tableros usados</dt>
+      <dd>
+        {#each value.boards as { length, width, count } (length + "×" + width)}
+          <span>{format.dimensions(length, width)} ×{count}</span>
+        {:else}
+          0
+        {/each}
+      </dd>
+    </div>
+    {@render metric(
+      "Área de piezas",
+      format.number(value.panelArea),
+      value.panelPercent,
+    )}
+    {@render metric(
+      "Área de sobrantes",
+      format.number(value.offcutArea),
+      value.offcutPercent,
+    )}
+    {@render metric("Cortes", value.cutCount)}
+    {@render metric("Longitud de corte", format.number(value.cutLength))}
+    {@render metric("Paneles colocados", value.panelCount)}
+    {@render metric("Sobrantes", value.offcutCount)}
+    {#if value.unplacedCount}
+      {@render metric("Piezas no colocadas", value.unplacedCount)}
+    {/if}
+  </dl>
+  {#if value.edging.length}
+    <h3>Metros de canto</h3>
+    <dl>
+      {#each value.edging as { id, name, meters } (id)}
+        {@render metric(name, formatMeters(meters) + " m")}
+      {/each}
+    </dl>
+  {/if}
+{/snippet}
+
+<section aria-labelledby="summary-title">
+  <header>
+    <Icon name="chart-bar-line" size={18} />
+    <h2 id="summary-title">Resumen</h2>
+  </header>
+  <div class="tabs" role="group" aria-label="Vistas del resumen">
+    {#each tabs as name (name)}
+      <button
+        type="button"
+        aria-pressed={tab === name}
+        onclick={() => (tab = name)}>{name}</button
+      >
+    {/each}
+  </div>
+
+  {#if tab === "Ajustes"}
+    <dl>
+      {@render metric("Grosor del disco", format.number(project.options.kerf))}
+      <div>
+        <dt>Saneado</dt>
+        <dd class="trim">
+          <span>Superior {format.number(project.settings.trim.top)}</span>
+          <span>Derecho {format.number(project.settings.trim.right)}</span>
+          <span>Inferior {format.number(project.settings.trim.bottom)}</span>
+          <span>Izquierdo {format.number(project.settings.trim.left)}</span>
+        </dd>
+      </div>
+      {@render metric(
+        "Prioridad",
+        project.settings.priority === "waste"
+          ? "Menor desperdicio"
+          : "Menos etapas de corte",
+      )}
+      {@render metric(
+        "Máximo de etapas",
+        project.settings.maxStages ??
+          (project.settings.priority === "stages"
+            ? "3 (automático)"
+            : "Sin límite"),
+      )}
+      {@render metric(
+        "Tiempo de cálculo",
+        format.number(project.settings.timeLimitSec) + " s",
+      )}
+    </dl>
+  {:else}
+    {#if tab === "Tablero" && stats?.sheets.length}
+      <div class="sheet-select">
+        <Select
+          aria-label="Tablero del resumen"
+          value={String(sheetIndex)}
+          onchange={(event) => selectSheet(Number(event.currentTarget.value))}
+        >
+          {#each stats.sheets as sheet, index (index)}
+            <option value={String(index)}
+              >Tablero {index + 1} · {format.dimensions(
+                sheet.boards[0].length,
+                sheet.boards[0].width,
+              )}</option
+            >
+          {/each}
+        </Select>
+      </div>
+    {/if}
+    {#if activeStats}
+      {@render metrics(activeStats)}
+    {:else}
+      <p>{stats ? "No se usaron tableros" : "Sin resultados calculados"}</p>
+    {/if}
+  {/if}
+</section>
+
+<style>
+  section {
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-level2);
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-8);
+    padding: var(--sp-12);
+    border-bottom: 1px solid var(--border);
+  }
+  header :global(i) {
+    color: var(--accent-soft-text);
+  }
+  h2,
+  h3 {
+    font-size: var(--text-sm);
+  }
+  h3 {
+    padding: var(--sp-8) var(--sp-12) 0;
+  }
+  .tabs {
+    display: flex;
+    gap: var(--sp-4);
+    margin: var(--sp-8) var(--sp-12);
+    padding: var(--sp-4);
+    border-radius: var(--radius-sm);
+    background: var(--bg-field);
+  }
+  .tabs button {
+    flex: 1;
+    padding: var(--sp-6) var(--sp-4);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: var(--text-xs);
+    font-weight: 650;
+  }
+  .tabs button[aria-pressed="true"] {
+    background: var(--accent-soft);
+    color: var(--accent-soft-text);
+  }
+  dl {
+    margin: 0;
+    padding: 0 var(--sp-12) var(--sp-8);
+  }
+  dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--sp-8);
+    padding: var(--sp-6) 0;
+  }
+  dl div + div {
+    border-top: 1px solid var(--border);
+  }
+  dt {
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+  dd {
+    margin: 0;
+    text-align: end;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  dd span {
+    display: block;
+  }
+  small {
+    margin-inline-start: var(--sp-4);
+    white-space: nowrap;
+    color: var(--text-secondary);
+    font-size: var(--text-xs);
+    font-weight: 400;
+  }
+  .sheet-select,
+  p {
+    padding: 0 var(--sp-12) var(--sp-8);
+  }
+  p {
+    color: var(--text-secondary);
+  }
+  @media (width < 768px) {
+    .tabs button {
+      min-height: 44px;
+    }
+  }
+</style>

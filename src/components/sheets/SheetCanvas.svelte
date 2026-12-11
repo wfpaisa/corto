@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { SvelteMap } from "svelte/reactivity";
-  import { sheetCuts, type Cut } from "$lib/cuts";
+  import type { Cut } from "$lib/cuts";
+  import { measurementFormat } from "$lib/dimensions";
+  import { store } from "$lib/store.svelte";
   import type { Project, Stock } from "$lib/model";
   import type { Layout, PlacedPanel, SheetLayout } from "$lib/solver/adapter";
   import Icon from "../Icon.svelte";
@@ -11,6 +13,9 @@
   let {
     layout,
     project,
+    settings,
+    activeCut,
+    cuts,
     selectedId,
     locked = $bindable(false),
     clear,
@@ -18,6 +23,9 @@
   }: {
     layout: Layout | null;
     project: Project;
+    settings: Project["settings"];
+    activeCut?: Cut;
+    cuts: Cut[];
     selectedId?: string;
     locked?: boolean;
     clear: () => void;
@@ -26,6 +34,7 @@
 
   let viewport: HTMLDivElement;
   let viewportWidth = $state(0);
+  let viewportHeight = $state(0);
   let zoom = $state(1);
   let textScale = $state(1);
   let colors = $state(true);
@@ -38,11 +47,12 @@
   let start: { x: number; y: number } | undefined;
 
   const boardWidth = $derived(Math.max(100, viewportWidth - 32));
-  const formatter = $derived(
-    new Intl.NumberFormat("es", {
-      maximumFractionDigits: project.settings.decimals,
-    }),
-  );
+  const format = $derived(measurementFormat(settings));
+  const cutsBySheet = $derived.by(() => {
+    const groups = layout?.sheets.map(() => [] as Cut[]) ?? [];
+    for (const cut of cuts) groups[cut.sheetIndex].push(cut);
+    return groups;
+  });
   const panels = $derived(
     new Map(
       project.panels.map((panel, i) => [panel.id, { panel, color: i % 12 }]),
@@ -82,14 +92,14 @@
         sheet: SheetLayout;
         stock: Stock;
         index: number;
-        count: number;
+        indices: number[];
         cuts: Cut[];
       }
     >();
     layout?.sheets.forEach((sheet, index) => {
       const board = boards.get(sheet.stockId);
       if (!board) return;
-      const cuts = sheetCuts(sheet, index);
+      const cuts = cutsBySheet[index];
       // Dos árboles pueden representar el mismo esquema con nodos de una sola rama.
       const pieces = sheet.panels
         .map(({ x, y, width, height, panelId, rotated }) =>
@@ -125,8 +135,9 @@
         ]),
       ]);
       const group = groups.get(key);
-      if (group) group.count++;
-      else groups.set(key, { sheet, stock: board, index, count: 1, cuts });
+      if (group) group.indices.push(index);
+      else
+        groups.set(key, { sheet, stock: board, index, indices: [index], cuts });
     });
     return [...groups.values()];
   }
@@ -136,6 +147,77 @@
     return piece && sheets.some(({ sheet }) => sheet.panels.includes(piece))
       ? piece
       : null;
+  });
+
+  function reportVisibleSheet() {
+    if (!viewport?.clientWidth || !viewport.clientHeight || store.ui.guiding)
+      return;
+    const view = viewport.getBoundingClientRect();
+    let mostVisible = 0;
+    let visible: (typeof sheets)[number] | undefined;
+    for (const element of viewport.querySelectorAll<HTMLElement>(
+      "[data-sheet]",
+    )) {
+      const rect = element.getBoundingClientRect();
+      const area =
+        Math.max(
+          0,
+          Math.min(view.bottom, rect.bottom) - Math.max(view.top, rect.top),
+        ) *
+        Math.max(
+          0,
+          Math.min(view.right, rect.right) - Math.max(view.left, rect.left),
+        );
+      if (area <= mostVisible) continue;
+      mostVisible = area;
+      visible = sheets.find(
+        ({ index }) => index === Number(element.dataset.sheet),
+      );
+    }
+    if (visible && !visible.indices.includes(store.ui.sheetIndex))
+      store.ui.sheetIndex = visible.index;
+  }
+
+  $effect(() => {
+    // La petición se vuelve a aplicar al abrir el plano en móvil.
+    const request = store.ui.sheetRequest;
+    if (!viewportWidth || !viewportHeight || !sheets.length) return;
+    const target = untrack(() => store.ui.sheetIndex);
+    const group = sheets.find(({ indices }) => indices.includes(target));
+    if (!group) return;
+    let cancelled = false;
+    void tick().then(() => {
+      if (
+        cancelled ||
+        !viewport.clientWidth ||
+        store.ui.sheetRequest !== request
+      )
+        return;
+      const element = viewport.querySelector(`[data-sheet="${group.index}"]`);
+      if (!element) return;
+      const cut =
+        activeCut?.sheetIndex === target
+          ? element.querySelector("[data-active-cut]")
+          : null;
+      const view = viewport.getBoundingClientRect();
+      const rect = (cut ?? element).getBoundingClientRect();
+      viewport.scrollTo({
+        top:
+          viewport.scrollTop +
+          rect.top -
+          view.top -
+          (cut ? (view.height - rect.height) / 2 : 12),
+        left: cut
+          ? viewport.scrollLeft +
+            rect.left -
+            view.left -
+            (view.width - rect.width) / 2
+          : 0,
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
   });
 
   async function adjustZoom(
@@ -253,6 +335,9 @@
   class:dragging
   bind:this={viewport}
   bind:clientWidth={viewportWidth}
+  bind:clientHeight={viewportHeight}
+  class:guiding={store.ui.guiding}
+  onscroll={reportVisibleSheet}
   role="region"
   aria-label="Vista de tableros"
   tabindex={sheets.length ? 0 : undefined}
@@ -276,7 +361,8 @@
           {@const panel = panels.get(panelId)?.panel}
           {#if panel}
             <li>
-              {count} × {formatter.format(panel.length)} × {formatter.format(
+              {count} × {format.dimensions(
+                panel.length,
                 panel.width,
               )}{#if project.options.labels && panel.label}
                 · {panel.label}{/if}{#if project.options.materials && panel.material}
@@ -295,18 +381,33 @@
     </div>
   {:else}
     <div class="sheets">
-      {#each sheets as { sheet, stock, index, count, cuts } (index)}
+      {#each sheets as { sheet, stock, index, indices, cuts } (index)}
+        {@const focused =
+          activeCut && indices.includes(activeCut.sheetIndex)
+            ? activeCut
+            : undefined}
+        {@const displayIndex =
+          focused?.sheetIndex ??
+          (indices.includes(store.ui.sheetIndex) ? store.ui.sheetIndex : index)}
         <SheetView
           {sheet}
           {stock}
           {index}
-          {count}
+          {displayIndex}
+          count={indices.length}
           {panels}
-          cuts={numbers ? cuts : []}
+          {cuts}
+          showCuts={numbers}
+          activeCut={focused}
+          guiding={store.ui.guiding}
+          pastSheet={indices.every(
+            (sheetIndex) => sheetIndex < (activeCut?.sheetIndex ?? 0),
+          )}
           width={58 + ((boardWidth - 58) * stock.length) / widest}
           {zoom}
           {textScale}
-          format={formatter.format}
+          format={format.number}
+          formatDimensions={format.dimensions}
           {colors}
           {dimensions}
           labels={project.options.labels}
@@ -314,9 +415,14 @@
           {hovered}
           {selectedId}
           hover={(piece) => {
-            if (!dragging) hoveredPiece = piece;
+            if (!dragging && !store.ui.guiding) hoveredPiece = piece;
           }}
-          {select}
+          select={(id) => {
+            if (!store.ui.guiding) {
+              store.ui.sheetIndex = displayIndex;
+              select(id);
+            }
+          }}
         />
       {/each}
     </div>
@@ -399,6 +505,13 @@
   @media (width < 768px) {
     .viewport {
       max-height: calc(100dvh - 14rem - env(safe-area-inset-bottom));
+    }
+    .viewport.guiding {
+      min-height: 12rem;
+      max-height: max(
+        12rem,
+        calc(100dvh - 18rem - env(safe-area-inset-bottom))
+      );
     }
   }
   @media print {

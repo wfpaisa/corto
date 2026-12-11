@@ -29,12 +29,14 @@
     stop,
     running,
     stopping,
+    openSettings,
   }: {
     notify: (message: string, error?: boolean) => void;
     calculate: () => void;
     stop: () => void;
     running: boolean;
     stopping: boolean;
+    openSettings: () => void;
   } = $props();
   let fileInput = $state<HTMLInputElement>();
 
@@ -170,7 +172,12 @@
       >
         <Icon name={currentTheme.icon} size={19} />
       </Button>
-      <Button variant="ghost" class="btn-icon" tip="Ajustes" disabled>
+      <Button
+        variant="ghost"
+        class="btn-icon"
+        tip="Ajustes"
+        onclick={openSettings}
+      >
         <Icon name="settings-02" size={19} />
       </Button>
     </div>
@@ -191,7 +198,12 @@
           {@render saveItems(close)}
           <MenuSeparator />
           <MenuItem disabled>IA</MenuItem>
-          <MenuItem disabled>Ajustes</MenuItem>
+          <MenuItem
+            onclick={() => {
+              close();
+              openSettings();
+            }}>Ajustes</MenuItem
+          >
           <MenuSeparator />
           <MenuItem
             onclick={() => {

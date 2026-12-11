@@ -8,12 +8,18 @@
     stock,
     panels,
     cuts,
+    showCuts,
+    activeCut,
+    guiding,
+    pastSheet,
     count,
+    displayIndex,
     index,
     width,
     zoom,
     textScale,
     format,
+    formatDimensions,
     colors,
     dimensions,
     labels,
@@ -27,12 +33,18 @@
     stock: Stock;
     panels: Map<string, { panel: Panel; color: number }>;
     cuts: Cut[];
+    showCuts: boolean;
+    activeCut?: Cut;
+    guiding: boolean;
+    pastSheet: boolean;
+    displayIndex: number;
     count: number;
     index: number;
     width: number;
     zoom: number;
     textScale: number;
     format: (value: number) => string;
+    formatDimensions: (length: number, width: number) => string;
     colors: boolean;
     dimensions: boolean;
     labels: boolean;
@@ -71,6 +83,35 @@
         )
       : [],
   );
+
+  const visibleCuts = $derived(
+    guiding
+      ? activeCut
+        ? [activeCut]
+        : []
+      : showCuts
+        ? cuts.map((cut) => (activeCut?.n === cut.n ? activeCut : cut))
+        : activeCut
+          ? [activeCut]
+          : [],
+  );
+
+  function rectKey(rect: Rect) {
+    return [rect.x, rect.y, rect.width, rect.height]
+      .map((value) => value.toFixed(6))
+      .join("/");
+  }
+
+  const completed = $derived.by(() => {
+    if (!guiding) return [];
+    const leaves = [...sheet.panels, ...sheet.offcuts];
+    if (pastSheet) return leaves;
+    if (!activeCut) return [];
+    const produced = new Set(
+      cuts.slice(0, activeCut.n - 1).flatMap((cut) => cut.result.map(rectKey)),
+    );
+    return leaves.filter((rect) => produced.has(rectKey(rect)));
+  });
 
   function horizontalGrain(piece: PlacedPanel, panel: Panel) {
     return (panel.grain === "length") !== piece.rotated;
@@ -126,10 +167,10 @@
   </g>
 {/snippet}
 
-<figure class="sheet">
+<figure class="sheet" data-sheet={index}>
   <figcaption>
     <span
-      >Tablero {index + 1}{#if stock.label}
+      >Tablero {displayIndex + 1}{#if stock.label}
         · {stock.label}{/if}{#if stock.material}
         · {stock.material}{/if}</span
     >
@@ -139,7 +180,7 @@
       >{/if}
   </figcaption>
   <svg
-    aria-label={`Plano del tablero ${index + 1}`}
+    aria-label={`Plano del tablero ${displayIndex + 1}`}
     width={width * zoom}
     height={boardHeightPx}
     viewBox={`${-pad} ${-pad} ${boardWidth + pad + gutter} ${boardHeight + pad + gutter}`}
@@ -153,6 +194,15 @@
         patternTransform="rotate(45)"
       >
         <path class="hatch" d={`M0 0 v${unit * 6}`} />
+      </pattern>
+      <pattern
+        id={`${id}-completed`}
+        width={unit * 7}
+        height={unit * 7}
+        patternUnits="userSpaceOnUse"
+        patternTransform="rotate(45)"
+      >
+        <path class="hatch" d={`M0 0 v${unit * 7}`} />
       </pattern>
       {#each [true, false] as horizontal (horizontal)}
         <pattern
@@ -173,8 +223,10 @@
         class:waste={offcut.waste}
       >
         <title
-          >{offcut.waste ? "Desperdicio" : "Sobrante"} · {format(offcut.width)} ×
-          {format(offcut.height)}</title
+          >{offcut.waste ? "Desperdicio" : "Sobrante"} · {formatDimensions(
+            offcut.width,
+            offcut.height,
+          )}</title
         >
         <rect class="offcut-fill" width={offcut.width} height={offcut.height} />
         <rect
@@ -191,10 +243,7 @@
       {#if info}
         {@const panel = info.panel}
         {@const label = labels ? panel.label : ""}
-        {@const name = [
-          label,
-          `${format(piece.width)} × ${format(piece.height)}`,
-        ]
+        {@const name = [label, formatDimensions(piece.width, piece.height)]
           .filter(Boolean)
           .join(" · ")}
         {@const labelFont = Math.min(
@@ -212,7 +261,7 @@
             : "var(--sheet-neutral)"}
           transform={`translate(${piece.x} ${piece.y})`}
           role="button"
-          tabindex="0"
+          tabindex={guiding ? -1 : 0}
           aria-label={name}
           onpointerenter={(event) => {
             if (event.pointerType !== "touch") hover(piece);
@@ -253,7 +302,7 @@
       {@render ruler(boardWidth, 0, boardHeight + unit * 23)}
       {@render ruler(boardHeight, boardWidth + unit * 23, 0, true)}
     {/if}
-    {#if dimensions && hovered}
+    {#if dimensions && hovered && !guiding}
       {#each horizontalPeers as peer (peer)}
         {@render ruler(
           peer.width,
@@ -273,13 +322,36 @@
         )}
       {/each}
     {/if}
-    {#each cuts as cut (cut.n)}
+    {#if guiding}
+      {@const x = activeCut?.origin.x ?? 0}
+      {@const y = activeCut?.origin.y ?? 0}
+      {@const w = activeCut?.panel.w ?? 0}
+      {@const h = activeCut?.panel.h ?? 0}
+      <path
+        class="guide-shade"
+        fill-rule="evenodd"
+        d={`M0 0 H${boardWidth} V${boardHeight} H0 Z M${x} ${y} h${w} v${h} h${-w} Z`}
+      />
+      {#each completed as rect (rect)}
+        <rect
+          class="completed"
+          x={rect.x}
+          y={rect.y}
+          width={rect.width}
+          height={rect.height}
+          fill={`url(#${id}-completed)`}
+        />
+      {/each}
+    {/if}
+    {#each visibleCuts as cut (cut.n)}
       {@const vertical = cut.axis === "x"}
       {@const x = cut.origin.x + (vertical ? cut.at : 0)}
       {@const y = cut.origin.y + (vertical ? 0 : cut.at)}
       <g
         class="cut"
         class:vertical
+        class:active={cut === activeCut}
+        data-active-cut={cut === activeCut ? "" : undefined}
         transform={`translate(${x} ${y})`}
         aria-label={`Corte ${cut.n}`}
       >
@@ -411,6 +483,22 @@
   .cut path {
     stroke: var(--cut-color);
     stroke-width: 1.45px;
+  }
+  .guide-shade {
+    fill: var(--sheet-bed);
+    opacity: 0.74;
+  }
+  .completed {
+    opacity: 0.5;
+  }
+  .guide-shade,
+  .completed {
+    pointer-events: none;
+  }
+  .cut.active path {
+    stroke-width: 3px;
+    paint-order: stroke;
+    filter: drop-shadow(0 0 1px var(--sheet-neutral));
   }
   .cut text {
     fill: var(--cut-color);
