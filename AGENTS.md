@@ -13,9 +13,9 @@
   identificadores de código en inglés.
 - La marca es "Corto". No copies el nombre, logo ni colores del producto de las
   capturas de `docs/referencias/`.
-- Al terminar la etapa: `pnpm check` en verde, marca la casilla en `PLAN.md`, y haz un
-  commit `etapa N: <resumen>` que termine con la línea:
-  `Co-Authored-By: Codex <noreply@openai.com>`
+- Al terminar la etapa: `pnpm check` en verde y marca la casilla en `PLAN.md`.
+  **No hagas commit** (el sandbox no permite escribir en `.git`): el supervisor revisa
+  y hace el commit.
 - No hagas `git push`. No borres archivos fuera de `/home/projects/corto`.
 - No dejes procesos colgados: no ejecutes `pnpm dev` ni servidores sin `timeout`.
   Para comprobar el build usa `pnpm build`.

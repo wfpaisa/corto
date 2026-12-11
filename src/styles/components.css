@@ -1,0 +1,237 @@
+.btn,
+.btn-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-8);
+  min-height: 2.375rem;
+  padding: 0 var(--sp-12);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-level2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.btn-icon {
+  width: 2.375rem;
+  padding: 0;
+}
+
+.btn.sm,
+.btn-icon.sm {
+  min-height: 2rem;
+}
+
+.btn-icon.sm {
+  width: 2rem;
+}
+
+.btn-ghost {
+  border-color: transparent;
+  background: transparent;
+}
+
+.btn-rounded {
+  border-radius: var(--radius-full);
+}
+
+:is(.btn, .btn-icon):hover:not(:disabled),
+.menu button:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.btn-primary,
+.btn-primary:hover:not(:disabled) {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: transparent;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btn-danger {
+  color: var(--danger-text);
+  background: var(--danger);
+  border-color: transparent;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--danger), var(--text-primary) 12%);
+}
+
+.btn-warning,
+.btn-warning:hover:not(:disabled) {
+  color: var(--warning);
+  background: var(--warning-bg);
+}
+
+.field-control {
+  min-height: 2.25rem;
+  padding: var(--sp-4) var(--sp-10);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-field);
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.switch input {
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  width: 2rem;
+  height: 1.125rem;
+  margin: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--bg-hover);
+}
+
+.switch input::before {
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--text-muted);
+  content: "";
+}
+
+.switch input:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.switch input:checked::before {
+  inset-inline: auto 2px;
+  background: var(--accent-text);
+}
+
+.menu {
+  min-width: 11rem;
+  padding: var(--sp-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-float);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-xl);
+}
+
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  width: 100%;
+  min-height: 2.25rem;
+  padding: var(--sp-6) var(--sp-8);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: start;
+}
+
+.menu button.danger {
+  color: var(--danger);
+}
+
+.menu-sep {
+  margin: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.plane-backdrop {
+  position: fixed;
+  inset: 0;
+  border: 0;
+  background: oklch(0 0 0 / 0.48);
+}
+
+.plane-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: var(--bg-float);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xl);
+}
+
+.modal-head,
+.modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  padding: var(--sp-16);
+}
+
+.modal-head h2 {
+  font-size: var(--text-base);
+}
+
+.modal-head p {
+  color: var(--text-muted);
+}
+
+.modal-body {
+  min-height: 0;
+  padding: var(--sp-16);
+  overflow: auto;
+  border-top: 1px solid var(--border);
+}
+
+.modal-foot {
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+}
+
+.spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner,
+  .is-loading .icon-loading-03 {
+    animation: spin 0.8s linear infinite;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.w-full {
+  width: 100%;
+}
+
+.block {
+  display: block;
+}
+
+.flex-1 {
+  flex: 1;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}

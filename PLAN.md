@@ -263,7 +263,7 @@ Cada etapa termina con `pnpm check` en verde y un commit
 `etapa N: <resumen>` (con la línea `Co-Authored-By` que indique el supervisor).
 
 - [x] **Etapa 0 — Plan**: este documento, `AGENTS.md`, capturas.
-- [ ] **Etapa 1 — Base**: Vite + Svelte 5 + TS + pnpm, eslint/prettier, Vitest;
+- [x] **Etapa 1 — Base**: Vite + Svelte 5 + TS + pnpm, eslint/prettier, Vitest;
   componentes `ui/` y `Icon` + fuente de iconos copiados de planer (solo lo necesario,
   sin dependencias de `@shared` ni pocketbase); tokens de tema; alternador de tema;
   esqueleto responsive de las 3 columnas y de las pestañas móviles.
