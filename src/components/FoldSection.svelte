@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { prefs } from "$lib/prefs.svelte";
   import Icon from "./Icon.svelte";
 
   let {
@@ -18,7 +19,11 @@
 </script>
 
 <div class="section">
-  <details open class:has-actions={actions}>
+  <details
+    open={prefs.folds[title] ?? true}
+    ontoggle={(event) => (prefs.folds[title] = event.currentTarget.open)}
+    class:has-actions={actions}
+  >
     <summary>
       <Icon name={icon} size={18} />
       <span class="section-title"

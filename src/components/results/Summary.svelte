@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { prefs } from "$lib/prefs.svelte";
   import { measurementFormat } from "$lib/dimensions";
   import type { Project } from "$lib/model";
   import type { layoutStats, ResultStats } from "$lib/stats";
@@ -23,7 +24,12 @@
 
   const titleId = $props.id();
   const tabs = ["Total", "Tablero", "Ajustes"] as const;
-  let tab = $state<(typeof tabs)[number]>("Total");
+  // Al imprimir se muestra siempre el total.
+  // svelte-ignore state_referenced_locally
+  let tab = $state<(typeof tabs)[number]>(print ? "Total" : prefs.summaryTab);
+  $effect(() => {
+    if (!print) prefs.summaryTab = tab;
+  });
   const format = $derived(measurementFormat(settings));
 
   const activeStats = $derived(
@@ -77,7 +83,8 @@
       {#each value.edging as band (band.id)}
         <div>
           <dt>
-            <span class="swatch" style:background={band.color}></span>{band.name}
+            <span class="swatch" style:background={band.color}
+            ></span>{band.name}
           </dt>
           <dd>
             {format.number(band.total)}

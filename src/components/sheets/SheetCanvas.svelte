@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { prefs } from "$lib/prefs.svelte";
   import { tick, untrack } from "svelte";
   import { SvelteMap } from "svelte/reactivity";
   import type { Cut } from "$lib/cuts";
@@ -44,11 +45,14 @@
   let viewport: HTMLDivElement;
   let viewportWidth = $state(0);
   let viewportHeight = $state(0);
-  let zoom = $state(1);
-  let textScale = $state(1);
-  let colors = $state(true);
-  let dimensions = $state(true);
-  let numbers = $state(false);
+  let zoom = $state(prefs.zoom);
+  let textScale = $state(prefs.textScale);
+  let colors = $state(prefs.colors);
+  let dimensions = $state(prefs.dimensions);
+  let numbers = $state(prefs.numbers);
+  $effect(() => {
+    Object.assign(prefs, { zoom, textScale, colors, dimensions, numbers });
+  });
   const viewKey = "corto:view";
   const nextOrientation: Record<ViewPreference, ViewPreference> = {
     auto: "horizontal",
@@ -351,10 +355,10 @@
     viewport.scrollTo(0, viewport.scrollTop);
   }
 
+  // Un plano nuevo empieza arriba a la izquierda, con el zoom que eligió la persona.
   $effect(() => {
     if (!fitRequest) return;
-    fit();
-    viewport.scrollTop = 0;
+    viewport.scrollTo(0, 0);
   });
 
   function wheel(event: WheelEvent) {

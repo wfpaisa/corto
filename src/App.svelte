@@ -23,6 +23,7 @@
   import FoldSection from "./components/FoldSection.svelte";
   import Icon from "./components/Icon.svelte";
   import Toast from "./components/Toast.svelte";
+  import { prefs } from "./lib/prefs.svelte";
   import { store } from "./lib/store.svelte";
   import { projectSync, syncProject } from "./lib/url/sync.svelte";
   import { newId, readNumber } from "./lib/model";
@@ -103,7 +104,14 @@
     return () => clearTimeout(timer);
   });
 
-  let locked = $state(false);
+  let locked = $state(prefs.locked);
+  store.ui.view = prefs.view;
+  store.ui.tabletResultsOpen = prefs.tabletResultsOpen;
+  $effect(() => {
+    prefs.locked = locked;
+    prefs.view = store.ui.view;
+    prefs.tabletResultsOpen = store.ui.tabletResultsOpen;
+  });
   let progress = $state<Progress | null>(null);
   let initialLength = $state<number>();
   let stopping = $state(false);
