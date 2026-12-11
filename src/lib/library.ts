@@ -1,4 +1,4 @@
-import { t } from "./i18n/index.svelte";
+import { t } from "./i18n/core";
 import { newId, normalizeProject, type Project } from "./model";
 import type { Plan } from "./url/plan";
 

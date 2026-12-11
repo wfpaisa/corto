@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 
-import { i18n, t } from "../i18n/index.svelte";
+import { i18n, t } from "../i18n/core";
 import { cutLength, fromSolverSolution, toSolverGroups } from "./adapter";
 import type { Layout } from "./adapter";
 import type { SolverCommand, SolverMessage, SolverOutcome } from "./client";

@@ -1,4 +1,4 @@
-import { i18n, t, type Locale } from "../i18n/index.svelte";
+import { i18n, t, type Locale } from "../i18n/core";
 import type { Project } from "../model";
 import { cutLength, type Layout } from "./adapter";
 

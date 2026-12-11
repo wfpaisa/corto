@@ -4,7 +4,7 @@ import {
   type Panel,
   type Stock,
 } from "../model";
-import { t, type MessageKey } from "../i18n/index.svelte";
+import { t, type MessageKey } from "../i18n/core";
 import { stringifyDelimited } from "./delimited";
 import type { Cell, Range } from "./selection";
 

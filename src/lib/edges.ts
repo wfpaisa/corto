@@ -6,7 +6,7 @@ import {
   type Project,
 } from "./model";
 import type { Layout } from "./solver/adapter";
-import { t } from "./i18n/index.svelte";
+import { t } from "./i18n/core";
 
 export type EdgeSide = keyof Panel["edges"];
 

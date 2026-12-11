@@ -1,5 +1,5 @@
 import { edgeSides } from "../edges";
-import { t as tx } from "../i18n/index.svelte";
+import { t as tx } from "../i18n/core";
 import {
   edgePalette,
   createProject,

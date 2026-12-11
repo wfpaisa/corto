@@ -1,4 +1,4 @@
-import { t } from "../i18n/index.svelte";
+import { t } from "../i18n/core";
 import { normalizeProject, type Project } from "../model";
 import type { Layout } from "../solver/adapter";
 import { decodePlan, encodePlan } from "./plan";

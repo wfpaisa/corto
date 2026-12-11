@@ -1,4 +1,4 @@
-import { t } from "./i18n/index.svelte";
+import { t } from "./i18n/core";
 import { createProject, normalizeProject, type Project } from "./model";
 
 export const PROJECT_KEY = "corto:project";

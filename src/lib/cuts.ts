@@ -5,7 +5,7 @@ import type {
   Rect,
   SheetLayout,
 } from "./solver/adapter";
-import { t } from "./i18n/index.svelte";
+import { t } from "./i18n/core";
 
 export interface Cut {
   n: number;

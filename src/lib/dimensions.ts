@@ -1,4 +1,4 @@
-import { i18n } from "./i18n/index.svelte";
+import { i18n } from "./i18n/core";
 import type { Project } from "./model";
 
 export function orderDimensions<T>(

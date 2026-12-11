@@ -1,4 +1,4 @@
-import { t } from "../i18n/index.svelte";
+import { t } from "../i18n/core";
 import { cellError, cellValue, pieceColumns } from "../grid/pieces";
 import type { Project } from "../model";
 import { geometryFor, toSolverGroups } from "./adapter";

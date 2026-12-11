@@ -1,4 +1,4 @@
-import { inline, t, variants, type MessageKey } from "../i18n/index.svelte";
+import { inline, t, variants, type MessageKey } from "../i18n/core";
 import { readNumber, type EdgeBand, type Panel, type Stock } from "../model";
 import { omitHeader } from "./delimited";
 import { applyPaste, cellValue, pieceColumns, type Column } from "./pieces";

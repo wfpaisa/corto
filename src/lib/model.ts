@@ -1,4 +1,4 @@
-import { t } from "./i18n/index.svelte";
+import { t } from "./i18n/core";
 export type Grain = "none" | "length" | "width";
 export type EdgeId = string | null;
 export type NumericField = "length" | "width" | "qty";
