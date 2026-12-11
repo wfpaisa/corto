@@ -376,6 +376,8 @@
         </pattern>
       {/each}
     </defs>
+    <!-- Fondo liso: la cuadrícula del plano queda fuera del tablero. -->
+    <rect class="board-base" width={boardWidth} height={boardHeight} />
     {#each offcuts as [offcut, rect] (offcut)}
       {@const name = `${offcut.waste ? "Desperdicio" : "Sobrante"} · ${formatDimensions(offcut.width, offcut.height)}`}
       {@const inspectable = select && !guiding && hasHiddenMeasures(offcut)}
@@ -626,6 +628,10 @@
   path:not(.hatch, .grain),
   rect {
     vector-effect: non-scaling-stroke;
+  }
+  .board-base {
+    fill: var(--bp-board);
+    pointer-events: none;
   }
   .board-edge {
     fill: none;

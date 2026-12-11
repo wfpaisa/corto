@@ -71,6 +71,7 @@
   let settingsOpen = $state(false);
   let aiOpen = $state(false);
   let libraryOpen = $state(false);
+  let libraryRequest = $state<string>();
   let printing = $state(false);
   let fitRequest = $state(0);
 
@@ -299,12 +300,19 @@
   {stopping}
   openSettings={() => (settingsOpen = true)}
   openAi={() => (aiOpen = true)}
-  openLibrary={() => (libraryOpen = true)}
+  openLibrary={(request) => {
+    libraryRequest = request;
+    libraryOpen = true;
+  }}
   canPrint={!!result}
   print={() => window.print()}
 />
 {#if aiOpen}<AiModal close={() => (aiOpen = false)} />{/if}
-{#if libraryOpen}<LibraryModal close={() => (libraryOpen = false)} {notify} />{/if}
+{#if libraryOpen}<LibraryModal
+    close={() => (libraryOpen = false)}
+    {notify}
+    request={libraryRequest}
+  />{/if}
 {#if settingsOpen}<SettingsModal close={() => (settingsOpen = false)} />{/if}
 
 {#snippet staleNotice()}

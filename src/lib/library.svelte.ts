@@ -7,6 +7,7 @@ import {
   type SavedProject,
 } from "./library";
 import type { Project } from "./model";
+import { store } from "./store.svelte";
 
 function storage(): Storage | undefined {
   try {
@@ -84,11 +85,18 @@ export const library = {
     setCurrent(result.entry.id);
     return result.entry;
   },
-  open(entry: SavedProject) {
-    setCurrent(entry.id);
+  /** Abrir otro proyecto descartaría trabajo que no está en la lista. */
+  needsConfirm(project: Project): boolean {
+    return (
+      this.unsaved(project) &&
+      (project.panels.length > 0 || project.stock.length > 0)
+    );
   },
-  detach() {
-    setCurrent(null);
+  /** Abre un corte guardado, o un proyecto nuevo sin vínculo. */
+  load(project: Project, entry?: SavedProject) {
+    store.replaceProject(project);
+    store.setLayout(null);
+    setCurrent(entry?.id ?? null);
   },
   remove(id: string) {
     persist(entries.filter((entry) => entry.id !== id));

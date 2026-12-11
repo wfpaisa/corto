@@ -47,6 +47,8 @@
   --bp-tint-alpha: 0.3;
   /* Fondo opaco de cada pieza: la cuadrícula no se ve a través del color. */
   --bp-piece-base: #fff;
+  /* Tablero sin cuadrícula; los sobrantes se distinguen por el rayado. */
+  --bp-board: var(--bp-bg);
   --bp-piece: #fff;
   --bp-tint-0: 60;
   --bp-tint-1: 150;

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { store } from "$lib/store.svelte";
   import { library } from "$lib/library.svelte";
+  import { createProject } from "$lib/model";
   import { downloadProject, importProjectFile } from "$lib/persist";
   import { toCompact } from "$lib/url/compact";
   import { projectBase, readableLink } from "$lib/url/share";
@@ -43,7 +44,8 @@
     stopping: boolean;
     openSettings: () => void;
     openAi: () => void;
-    openLibrary: () => void;
+    /** `request`: corte (o "new") que el selector quiere abrir y necesita confirmar. */
+    openLibrary: (request?: string) => void;
     print: () => void;
     canPrint: boolean;
   } = $props();
@@ -54,7 +56,7 @@
     input.value = "";
     if (!file) return;
     try {
-      store.replaceProject(await importProjectFile(file));
+      library.load(await importProjectFile(file));
       notify("Proyecto importado");
     } catch (error) {
       notify(
@@ -75,6 +77,29 @@
         error instanceof Error ? error.message : "No se pudo guardar.",
         true,
       );
+    }
+  }
+
+  const dateFormat = new Intl.DateTimeFormat("es", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  const saved = $derived(!library.unsaved(store.project));
+  const localTip =
+    "Los cortes se guardan solo en este navegador y se pierden si borras sus datos. Descarga un respaldo desde Mis cortes.";
+
+  function switchTo(id: string) {
+    if (library.needsConfirm(store.project)) {
+      openLibrary(id);
+      return;
+    }
+    const entry = library.entries.find((item) => item.id === id);
+    if (id === "new") {
+      library.load(createProject());
+      notify("Proyecto nuevo");
+    } else if (entry) {
+      library.load(entry.project, entry);
+      notify(`Abierto «${entry.project.name}»`);
     }
   }
 
@@ -125,26 +150,45 @@
   }
 </script>
 
-{#snippet saveItems(close: () => void)}
-  <p class="local-hint">
-    <Icon name="alert-02" size={14} />
-    Se guarda solo en este navegador. Descarga un respaldo para no perderlo.
-  </p>
+{#snippet switcherItems(close: () => void)}
+  <p class="menu-heading">Cortes guardados en este navegador</p>
+  {#each library.entries.slice(0, 8) as entry (entry.id)}
+    {@const isCurrent = entry.id === library.current?.id}
+    <MenuItem
+      class={isCurrent ? "current-entry" : undefined}
+      description={dateFormat.format(entry.savedAt)}
+      onclick={() => {
+        close();
+        if (!isCurrent) switchTo(entry.id);
+      }}
+    >
+      {#snippet icon()}<span class="entry-mark" aria-hidden="true"
+          >{#if isCurrent}<Icon
+              name="checkmark-square-02"
+              size={16}
+            />{/if}</span
+        >{/snippet}
+      {entry.project.name || "Proyecto sin título"}
+    </MenuItem>
+  {:else}
+    <p class="menu-empty">Todavía no hay cortes guardados.</p>
+  {/each}
+  <MenuSeparator />
   <MenuItem
     onclick={() => {
       close();
-      quickSave();
-    }}
-    >{library.current ? "Guardar cambios" : "Guardar en el navegador"}
-    <kbd>Ctrl S</kbd></MenuItem
+      switchTo("new");
+    }}>Nuevo proyecto</MenuItem
   >
   <MenuItem
     onclick={() => {
       close();
       openLibrary();
-    }}>Mis cortes…</MenuItem
+    }}>Gestionar cortes y respaldo…</MenuItem
   >
-  <MenuSeparator />
+{/snippet}
+
+{#snippet fileItems(close: () => void)}
   <MenuItem
     onclick={() => {
       close();
@@ -157,18 +201,6 @@
       fileInput?.click();
     }}>Importar archivo</MenuItem
   >
-  <MenuItem
-    onclick={() => {
-      close();
-      void copyLink(false);
-    }}>Copiar link</MenuItem
-  >
-  <MenuItem
-    onclick={() => {
-      close();
-      void copyLink(true);
-    }}>Copiar link legible</MenuItem
-  >
   <MenuSeparator />
   <MenuItem
     disabled={!canPrint}
@@ -176,6 +208,23 @@
       close();
       print();
     }}>Imprimir / PDF</MenuItem
+  >
+{/snippet}
+
+{#snippet shareItems(close: () => void)}
+  <MenuItem
+    description="Corto, comprimido"
+    onclick={() => {
+      close();
+      void copyLink(false);
+    }}>Copiar link</MenuItem
+  >
+  <MenuItem
+    description="Medidas visibles en la dirección"
+    onclick={() => {
+      close();
+      void copyLink(true);
+    }}>Copiar link legible</MenuItem
   >
 {/snippet}
 
@@ -194,14 +243,45 @@
   <div class="project">
     <h1>Corto</h1>
     <span class="project-divider"></span>
-    <Input
-      aria-label="Nombre del proyecto"
-      placeholder="Proyecto sin título"
-      class="project-name"
-      value={store.project.name}
-      oninput={(event) => store.setName(event.currentTarget.value)}
-      onblur={() => store.endEdit()}
-    />
+    <div class="switcher">
+      <Input
+        aria-label="Nombre del proyecto"
+        placeholder="Proyecto sin título"
+        class="project-name"
+        value={store.project.name}
+        oninput={(event) => store.setName(event.currentTarget.value)}
+        onblur={() => store.endEdit()}
+      />
+      <Dropdown class="switcher-menu">
+        {#snippet trigger({ open, toggle })}
+          <Button
+            variant="ghost"
+            class="btn-icon switcher-toggle"
+            tip="Cambiar de corte"
+            aria-expanded={open}
+            onclick={toggle}
+          >
+            <Icon name="arrow-down-01" size={16} />
+          </Button>
+        {/snippet}
+        {#snippet children(close)}
+          {@render switcherItems(close)}
+        {/snippet}
+      </Dropdown>
+    </div>
+    <button
+      type="button"
+      class="save-state"
+      class:saved
+      title={localTip}
+      onclick={() => openLibrary()}
+    >
+      <span class="state-text">{saved ? "Guardado" : "Sin guardar"}</span>
+      <span class="local">
+        <Icon name="alert-02" size={14} />
+        <span class="local-text">solo en este navegador</span>
+      </span>
+    </button>
   </div>
   <div class="actions">
     <Button
@@ -217,15 +297,32 @@
       {running ? "Calculando…" : "Calcular"}
     </Button>
     <div class="desktop-actions">
+      <Button
+        tip={`${library.current ? "Guardar cambios" : "Guardar en este navegador"} (Ctrl+S)`}
+        disabled={saved}
+        onclick={quickSave}>Guardar</Button
+      >
+      <span class="action-divider"></span>
       <Dropdown align="right">
         {#snippet trigger({ open, toggle })}
-          <Button aria-expanded={open} onclick={toggle}>
-            Guardar
+          <Button variant="ghost" aria-expanded={open} onclick={toggle}>
+            Archivo
             <Icon name="arrow-down-01" size={14} />
           </Button>
         {/snippet}
         {#snippet children(close)}
-          {@render saveItems(close)}
+          {@render fileItems(close)}
+        {/snippet}
+      </Dropdown>
+      <Dropdown align="right">
+        {#snippet trigger({ open, toggle })}
+          <Button variant="ghost" aria-expanded={open} onclick={toggle}>
+            Compartir
+            <Icon name="arrow-down-01" size={14} />
+          </Button>
+        {/snippet}
+        {#snippet children(close)}
+          {@render shareItems(close)}
         {/snippet}
       </Dropdown>
       <Button variant="ghost" onclick={openAi}>IA</Button>
@@ -260,7 +357,23 @@
           </Button>
         {/snippet}
         {#snippet children(close)}
-          {@render saveItems(close)}
+          <MenuItem
+            disabled={saved}
+            onclick={() => {
+              close();
+              quickSave();
+            }}>Guardar</MenuItem
+          >
+          <MenuItem
+            onclick={() => {
+              close();
+              openLibrary();
+            }}>Mis cortes</MenuItem
+          >
+          <MenuSeparator />
+          {@render fileItems(close)}
+          <MenuSeparator />
+          {@render shareItems(close)}
           <MenuSeparator />
           <MenuItem
             onclick={() => {
@@ -363,30 +476,129 @@
     display: none;
   }
 
-  .local-hint {
+  .switcher {
     display: flex;
-    gap: var(--sp-6);
-    max-width: 16rem;
-    margin: 0 0 var(--sp-4);
-    padding: var(--sp-6) var(--sp-8);
+    align-items: center;
+    min-width: 0;
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
+  }
+
+  .switcher:hover,
+  .switcher:focus-within {
+    border-color: var(--border-strong);
+    background: var(--bg-field);
+  }
+
+  .switcher :global(.project-name),
+  .switcher :global(.project-name:hover),
+  .switcher :global(.project-name:focus) {
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .switcher :global(.switcher-toggle) {
+    flex: none;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
+
+  :global(.switcher-menu) {
+    min-width: 17rem;
+  }
+
+  .menu-heading,
+  .menu-empty {
+    margin: 0;
+    padding: var(--sp-6) var(--sp-8);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .menu-heading {
+    font-weight: 600;
+  }
+
+  .entry-mark {
+    display: inline-flex;
+    flex: none;
+    width: 16px;
+    color: var(--accent);
+  }
+
+  .save-state {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--sp-6);
+    padding: var(--sp-4) var(--sp-8);
+    border: 0;
+    border-radius: var(--radius-full);
     background: var(--warning-bg);
     color: var(--warning);
-    font-size: var(--text-xs);
-    line-height: 1.35;
-  }
-
-  .local-hint :global(.icon) {
-    flex: none;
-    margin-top: 1px;
-  }
-
-  kbd {
-    margin-left: auto;
-    padding-left: var(--sp-12);
-    color: var(--text-muted);
     font: inherit;
     font-size: var(--text-xs);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .save-state.saved {
+    background: var(--bg-hover);
+    color: var(--text-muted);
+  }
+
+  .save-state:hover {
+    filter: brightness(0.97);
+  }
+
+  .save-state:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .state-text {
+    font-weight: 600;
+  }
+
+  .local {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-4);
+    padding-left: var(--sp-6);
+    border-left: 1px solid currentColor;
+  }
+
+  .action-divider {
+    height: 1.5rem;
+    margin-inline: var(--sp-4);
+    border-left: 1px solid var(--border);
+  }
+
+  @media screen and (width < 1180px) {
+    .local-text {
+      display: none;
+    }
+  }
+
+  /* Tablet: queda Guardar a la vista y el resto pasa al menú de tres puntos. */
+  @media screen and (width < 1000px) and (width >= 768px) {
+    .desktop-actions > :global(:not(:first-child)) {
+      display: none;
+    }
+
+    .mobile-actions {
+      display: flex;
+    }
+  }
+
+  @media screen and (width < 940px) and (width >= 768px) {
+    .save-state .state-text {
+      display: none;
+    }
+
+    .local {
+      padding-left: 0;
+      border-left: 0;
+    }
   }
 
   @media screen and (width < 768px) {
@@ -429,6 +641,23 @@
 
     .mobile-actions {
       display: flex;
+    }
+
+    .switcher :global(.switcher-toggle) {
+      width: 36px;
+    }
+
+    .save-state {
+      min-height: 32px;
+    }
+
+    .save-state .state-text {
+      display: none;
+    }
+
+    .local {
+      padding-left: 0;
+      border-left: 0;
     }
   }
 </style>

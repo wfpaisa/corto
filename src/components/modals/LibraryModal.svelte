@@ -12,9 +12,12 @@
   let {
     close,
     notify,
+    request,
   }: {
     close: () => void;
     notify: (message: string, error?: boolean) => void;
+    /** Corte (o "new") que se pidió abrir desde el selector y espera confirmación. */
+    request?: string;
   } = $props();
 
   const dateFormat = new Intl.DateTimeFormat("es", {
@@ -23,7 +26,8 @@
   });
 
   /** Corte (o "new") que espera confirmar porque el abierto tiene cambios. */
-  let pendingOpen = $state<string>();
+  // svelte-ignore state_referenced_locally (solo es el valor inicial)
+  let pendingOpen = $state<string | undefined>(request);
   let pendingDelete = $state<string>();
   let status = $state("");
   let error = $state("");
@@ -31,9 +35,6 @@
 
   const current = $derived(library.current);
   const unsaved = $derived(library.unsaved(store.project));
-  const hasContent = $derived(
-    store.project.panels.length > 0 || store.project.stock.length > 0,
-  );
   const kilobytes = $derived(
     Math.max(1, Math.round(libraryBytes(library.entries) / 1024)),
   );
@@ -57,17 +58,14 @@
   }
 
   function load(project: Project, entry?: SavedProject) {
-    store.replaceProject(project);
-    store.setLayout(null);
-    if (entry) library.open(entry);
-    else library.detach();
+    library.load(project, entry);
     notify(entry ? `Abierto «${project.name}»` : "Proyecto nuevo");
     close();
   }
 
   function requestOpen(target: SavedProject | "new", saveFirst?: boolean) {
     const key = target === "new" ? "new" : target.id;
-    if (saveFirst === undefined && unsaved && hasContent) {
+    if (saveFirst === undefined && library.needsConfirm(store.project)) {
       pendingOpen = key;
       pendingDelete = undefined;
       return;
