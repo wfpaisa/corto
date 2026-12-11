@@ -1,0 +1,163 @@
+<script lang="ts">
+  import Icon from "../Icon.svelte";
+  import Button from "../ui/Button.svelte";
+
+  let {
+    locked = $bindable(false),
+    colors = $bindable(true),
+    dimensions = $bindable(true),
+    numbers = $bindable(false),
+    hasLayout,
+    zoom,
+    textScale = $bindable(1),
+    adjustZoom,
+    fit,
+    clear,
+  }: {
+    locked: boolean;
+    colors: boolean;
+    dimensions: boolean;
+    numbers: boolean;
+    hasLayout: boolean;
+    zoom: number;
+    textScale: number;
+    adjustZoom: (factor: number) => void;
+    fit: () => void;
+    clear: () => void;
+  } = $props();
+</script>
+
+<div class="toolbar" role="group" aria-label="Herramientas del plano">
+  <Button
+    variant="ghost"
+    class="btn-icon"
+    tip="Bloquear edición"
+    aria-pressed={locked}
+    onclick={() => (locked = !locked)}
+  >
+    <Icon name={locked ? "lock-key" : "lock-open"} size={18} />
+  </Button>
+  <div class="tools">
+    <Button
+      variant="ghost"
+      class="btn-icon"
+      tip="Alejar"
+      disabled={!hasLayout || zoom <= 0.25}
+      onclick={() => adjustZoom(1 / 1.25)}
+      ><Icon name="zoom-out" size={18} /></Button
+    >
+    <Button
+      variant="ghost"
+      class="btn-icon"
+      tip="Acercar"
+      disabled={!hasLayout || zoom >= 8}
+      onclick={() => adjustZoom(1.25)}><Icon name="zoom-in" size={18} /></Button
+    >
+    <Button
+      variant="ghost"
+      class="btn-icon"
+      tip="Ajustar al ancho"
+      disabled={!hasLayout}
+      onclick={fit}><Icon name="square-arrow-left-right" size={18} /></Button
+    >
+  </div>
+  <div class="tools">
+    <Button
+      variant="ghost"
+      class="btn-icon"
+      tip="Reducir tamaño de texto"
+      disabled={!hasLayout || textScale <= 0.6}
+      onclick={() => (textScale = Math.max(0.6, textScale - 0.15))}
+      ><span aria-hidden="true">A−</span></Button
+    >
+    <Button
+      variant="ghost"
+      class="btn-icon"
+      tip="Aumentar tamaño de texto"
+      disabled={!hasLayout || textScale >= 2}
+      onclick={() => (textScale = Math.min(2, textScale + 0.15))}
+      ><span aria-hidden="true">A+</span></Button
+    >
+  </div>
+  <div class="tools">
+    <Button
+      variant="ghost"
+      class="btn-icon"
+      tip="Colores por pieza"
+      aria-pressed={colors}
+      onclick={() => (colors = !colors)}
+      ><Icon name="palette" size={18} /></Button
+    >
+    <Button
+      variant="ghost"
+      class="btn-icon"
+      tip="Cotas"
+      aria-pressed={dimensions}
+      onclick={() => (dimensions = !dimensions)}
+      ><Icon name="ruler" size={18} /></Button
+    >
+    <Button
+      variant="ghost"
+      class="btn-icon"
+      tip="Numeración de cortes"
+      aria-pressed={numbers}
+      onclick={() => (numbers = !numbers)}
+      ><Icon name="sorting-one-9" size={18} /></Button
+    >
+  </div>
+  <div class="tools">
+    <Button
+      variant="ghost"
+      class="btn-icon"
+      tip="Limpiar resultado"
+      disabled={!hasLayout}
+      onclick={clear}><Icon name="eraser" size={18} /></Button
+    >
+  </div>
+</div>
+
+<style>
+  .toolbar,
+  .tools {
+    display: flex;
+    align-items: center;
+  }
+  .toolbar {
+    gap: 2px;
+    overflow-x: auto;
+    padding: var(--sp-4);
+    border-bottom: 1px solid var(--border);
+  }
+  .tools {
+    gap: 2px;
+    padding-inline-start: 2px;
+    border-inline-start: 1px solid var(--border);
+  }
+  .toolbar :global(.btn-icon) {
+    flex: none;
+    width: 2rem;
+    min-height: 2rem;
+    padding: 0;
+  }
+  .toolbar :global([aria-pressed="true"]) {
+    background: var(--accent-soft);
+    color: var(--accent-soft-text);
+  }
+  .toolbar span {
+    font-weight: 700;
+  }
+  @media (width < 768px) {
+    .toolbar {
+      flex-wrap: wrap;
+    }
+    .toolbar :global(.btn-icon) {
+      width: 44px;
+      min-height: 44px;
+    }
+  }
+  @media print {
+    .toolbar {
+      display: none;
+    }
+  }
+</style>

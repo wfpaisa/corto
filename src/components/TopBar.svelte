@@ -23,8 +23,19 @@
   );
   const currentTheme = $derived(themes[themeIndex]);
   const nextTheme = $derived(themes[(themeIndex + 1) % themes.length]);
-  let { notify }: { notify: (message: string, error?: boolean) => void } =
-    $props();
+  let {
+    notify,
+    calculate,
+    stop,
+    running,
+    stopping,
+  }: {
+    notify: (message: string, error?: boolean) => void;
+    calculate: () => void;
+    stop: () => void;
+    running: boolean;
+    stopping: boolean;
+  } = $props();
   let fileInput = $state<HTMLInputElement>();
 
   async function importFile(input: HTMLInputElement) {
@@ -126,9 +137,17 @@
     />
   </div>
   <div class="actions">
-    <Button variant="secondary" class="calculate" disabled>
-      <Icon name="play" size={16} />
-      Calcular
+    <Button
+      variant="secondary"
+      class="calculate"
+      disabled={stopping}
+      tip={running
+        ? "Detener el cálculo y conservar el mejor esquema"
+        : undefined}
+      onclick={running ? stop : calculate}
+    >
+      <Icon name={running ? "stop" : "play"} size={16} />
+      {running ? "Calculando…" : "Calcular"}
     </Button>
     <div class="desktop-actions">
       <Dropdown align="right">
@@ -260,6 +279,12 @@
 
   .mobile-actions {
     display: none;
+  }
+
+  @media print {
+    .top-bar {
+      display: none;
+    }
   }
 
   @media (width < 768px) {

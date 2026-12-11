@@ -283,7 +283,7 @@ Cada etapa termina con `pnpm check` en verde y un commit
   modal de canteado, veta, materiales, etiquetas, menús, CSV/Excel.
   *Acepta*: pegar 3 filas × 3 columnas copiadas de una hoja crea 3 piezas; Ctrl+C
   devuelve TSV; deshacer funciona; las pruebas de `grid/` pasan.
-- [ ] **Etapa 5 — Plano**: SVG de tableros, cotas, sobrantes, veta, barra de
+- [x] **Etapa 5 — Plano**: SVG de tableros, cotas, sobrantes, veta, barra de
   herramientas, resaltado y selección sincronizada con la tabla, numeración de cortes.
   *Acepta*: el ejemplo se ve como las capturas 1 y 7 (con estilo propio), en claro y
   oscuro.

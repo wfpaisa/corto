@@ -45,6 +45,12 @@
     pointer-events: auto;
   }
 
+  .toast > [role] {
+    max-height: min(14rem, 30dvh);
+    overflow: auto;
+    overflow-wrap: anywhere;
+  }
+
   button {
     flex: none;
     min-height: 2rem;

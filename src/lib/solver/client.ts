@@ -48,7 +48,9 @@ export function solve(
     worker.terminate();
   }
 
+  let finish: (layout: Layout | undefined) => void;
   const result = new Promise<Layout | undefined>((resolve, reject) => {
+    finish = resolve;
     worker.onmessage = ({ data }: MessageEvent<SolverMessage>) => {
       switch (data.type) {
         case "progress":
@@ -105,9 +107,17 @@ export function solve(
     }
   });
 
-  function send(type: "stop" | "cancel") {
-    if (!finished) worker.postMessage({ type } satisfies SolverCommand);
-  }
-
-  return { result, stop: () => send("stop"), cancel: () => send("cancel") };
+  return {
+    result,
+    stop() {
+      if (!finished)
+        worker.postMessage({ type: "stop" } satisfies SolverCommand);
+    },
+    cancel() {
+      if (finished) return;
+      close();
+      finish(undefined);
+      options.onDone?.("cancelled");
+    },
+  };
 }

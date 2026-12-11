@@ -1,4 +1,14 @@
 <script lang="ts">
+  import { onDestroy, tick } from "svelte";
+  import type { Project } from "./lib/model";
+  import SheetCanvas from "./components/sheets/SheetCanvas.svelte";
+  import SolverProgress from "./components/sheets/SolverProgress.svelte";
+  import {
+    solve,
+    type SolverProgress as Progress,
+    type SolverRun,
+  } from "./lib/solver/client";
+  import { validateCalculation } from "./lib/solver/preflight";
   import FoldSection from "./components/FoldSection.svelte";
   import Icon from "./components/Icon.svelte";
   import Toast from "./components/Toast.svelte";
@@ -49,6 +59,105 @@
     return () => clearTimeout(timer);
   });
 
+  let locked = $state(false);
+  let progress = $state<Progress | null>(null);
+  let initialLength = $state<number>();
+  let stopping = $state(false);
+  let run: SolverRun | undefined;
+  let panelGrid: { revealRow: (id: string) => Promise<void> };
+  let activeInput: Project | undefined;
+
+  function cancel() {
+    run?.cancel();
+    run = undefined;
+    activeInput = undefined;
+    progress = null;
+    stopping = false;
+  }
+
+  function sameInput(a: Project, b: Project) {
+    return (
+      a.panels === b.panels &&
+      a.stock === b.stock &&
+      a.options === b.options &&
+      a.settings === b.settings
+    );
+  }
+
+  $effect(() => {
+    const project = store.project;
+    if (activeInput && !sameInput(activeInput, project)) cancel();
+  });
+
+  onDestroy(cancel);
+
+  function clear() {
+    cancel();
+    store.layout = null;
+  }
+
+  function stop() {
+    if (!run || stopping) return;
+    stopping = true;
+    run.stop();
+  }
+
+  async function calculate() {
+    cancel();
+    feedback = null;
+    const input = store.project;
+    const isCurrent = () => sameInput(input, store.project);
+    let hasSolution = false;
+    let current: SolverRun | undefined;
+    try {
+      validateCalculation(input);
+      initialLength = undefined;
+      progress = { pct: 0, sinceImprovementMs: 0, cutLength: 0 };
+      current = solve(input, {
+        onProgress(value) {
+          if (run !== current || !isCurrent()) return;
+          progress = value;
+          if (hasSolution && initialLength === undefined)
+            initialLength = value.cutLength;
+        },
+        onSolution(layout) {
+          if (run === current && isCurrent()) {
+            hasSolution = true;
+            store.layout = layout;
+          }
+        },
+      });
+      run = current;
+      activeInput = input;
+      store.ui.view = "drawing";
+      const best = await current.result;
+      if (run === current && isCurrent() && best?.unplaced.length && !stopping)
+        notify(
+          "El stock no cubre todos los paneles. Revisa las piezas no colocadas en el plano.",
+          true,
+        );
+    } catch (error) {
+      if (run === current && isCurrent())
+        notify(
+          error instanceof Error
+            ? error.message
+            : "No se pudo calcular el esquema.",
+          true,
+        );
+    } finally {
+      if (run === current) {
+        cancel();
+      }
+    }
+  }
+
+  async function selectPanel(id: string) {
+    store.selection = { table: "panels", rowId: id, column: "length" };
+    store.ui.view = "list";
+    await tick();
+    await panelGrid.revealRow(id);
+  }
+
   function updateKerf(input: HTMLInputElement) {
     const kerf = readNumber(input.value);
     if (Number.isFinite(kerf) && kerf >= 0) store.updateOptions({ kerf });
@@ -56,9 +165,9 @@
   }
 </script>
 
-<TopBar {notify} />
+<TopBar {notify} {calculate} {stop} running={!!progress} {stopping} />
 
-<div class="toast-layer">
+<div class="floating-layer">
   {#if projectSync.notice}
     <Toast
       {...projectSync.notice}
@@ -69,12 +178,24 @@
   {#if feedback}
     <Toast {...feedback} dismiss={() => (feedback = null)} />
   {/if}
+  {#if progress}
+    <SolverProgress
+      {progress}
+      {initialLength}
+      decimals={store.project.settings.decimals}
+      {stopping}
+      {stop}
+      {calculate}
+    />
+  {/if}
 </div>
 
 <main class="workspace" data-view={store.ui.view}>
   <aside class="list" id="list" aria-label="Lista del proyecto">
     <PieceGrid
       table="panels"
+      bind:this={panelGrid}
+      {locked}
       title="Paneles"
       icon="border-full"
       rows={store.project.panels}
@@ -85,6 +206,7 @@
     />
     <PieceGrid
       table="stock"
+      {locked}
       title="Tableros en stock"
       icon="layers-01"
       rows={store.project.stock}
@@ -99,6 +221,7 @@
           <span>Grosor del disco</span>
           <Input
             class="kerf"
+            disabled={locked}
             inputmode="decimal"
             value={String(store.project.options.kerf)}
             onchange={(event) => updateKerf(event.currentTarget)}
@@ -109,6 +232,7 @@
             <span>{label}</span>
             <Switch
               ariaLabel={label}
+              disabled={locked}
               checked={store.project.options[key]}
               onchange={(checked) => store.updateOptions({ [key]: checked })}
             />
@@ -123,15 +247,16 @@
       <Icon name="layout-01" size={18} />
       <h2 id="drawing-title">Plano de corte</h2>
     </div>
-    <div class="drawing-area">
-      <div class="drawing-empty">
-        <div class="board-outline" aria-hidden="true">
-          <div class="board-dimensions"></div>
-        </div>
-        <h3>Sin plano de corte</h3>
-        <p>Agrega paneles y tableros en stock. Luego pulsa Calcular.</p>
-      </div>
-    </div>
+    <SheetCanvas
+      layout={store.layout}
+      project={store.project}
+      bind:locked
+      selectedId={store.selection?.table === "panels"
+        ? store.selection.rowId
+        : undefined}
+      {clear}
+      select={selectPanel}
+    />
   </section>
 
   <aside class="results" id="results" aria-label="Resultado">
@@ -208,12 +333,12 @@
 </nav>
 
 <style>
-  .toast-layer {
+  .floating-layer {
     position: fixed;
-    inset: var(--sp-12) var(--sp-12) auto;
+    inset: auto var(--sp-12) var(--sp-12);
     z-index: 40;
     display: grid;
-    justify-items: end;
+    justify-items: center;
     gap: var(--sp-8);
     pointer-events: none;
   }
@@ -324,65 +449,6 @@
     overflow: hidden;
   }
 
-  .drawing-area {
-    display: grid;
-    flex: 1;
-    min-height: 23rem;
-    padding: var(--sp-24);
-    place-items: center;
-    text-align: center;
-    background-color: var(--bg-drawing);
-    background-image:
-      linear-gradient(var(--drawing-grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--drawing-grid) 1px, transparent 1px);
-    background-size: 24px 24px;
-  }
-
-  .drawing-empty h3 {
-    font-size: clamp(1.25rem, 2vw, 1.625rem);
-    letter-spacing: -0.025em;
-  }
-
-  .drawing-empty p {
-    max-width: 34ch;
-    margin: var(--sp-8) auto 0;
-    color: var(--text-secondary);
-    text-wrap: balance;
-  }
-
-  .board-outline {
-    position: relative;
-    width: 6.5rem;
-    height: 4.25rem;
-    margin: 0 auto var(--sp-24);
-    border: 1px solid var(--accent);
-    background: color-mix(in oklch, var(--accent-soft) 70%, var(--bg-drawing));
-  }
-
-  .board-outline::before,
-  .board-outline::after {
-    position: absolute;
-    content: "";
-  }
-
-  .board-outline::before {
-    inset: 0 33% 0 auto;
-    border-right: 1px dashed var(--accent);
-  }
-
-  .board-outline::after {
-    inset: 53% 0 auto;
-    border-top: 1px dashed var(--accent);
-  }
-
-  .board-dimensions {
-    position: absolute;
-    inset: -0.4375rem 0 0 -0.4375rem;
-    border-top: 1px solid var(--accent);
-    border-left: 1px solid var(--accent);
-    opacity: 0.55;
-  }
-
   .metrics {
     margin: 0;
     padding: var(--sp-4) var(--sp-12);
@@ -412,6 +478,14 @@
   .mobile-nav,
   .tablet-result-toggle {
     display: none;
+  }
+
+  @media screen and (width >= 1024px) {
+    .floating-layer > :global(.progress-card) {
+      position: fixed;
+      inset: auto auto var(--sp-12) clamp(0.75rem, 2vw, 1.5rem);
+      width: min(28vw, 23rem);
+    }
   }
 
   @media (768px <= width < 1024px) {
@@ -451,16 +525,41 @@
     }
   }
 
-  @media (width < 768px) {
+  @media print {
+    .floating-layer,
+    .mobile-nav {
+      display: none;
+    }
+    .workspace {
+      display: block;
+      padding: 0;
+    }
+    .workspace .drawing {
+      display: block;
+      border: 0;
+      overflow: visible;
+      background: white;
+    }
+    .workspace .list,
+    .workspace .results {
+      display: none;
+    }
+  }
+
+  @media screen and (width < 768px) {
+    .floating-layer {
+      bottom: calc(3.5rem + var(--sp-12) + env(safe-area-inset-bottom));
+    }
+
     .workspace {
       grid-template-columns: minmax(0, 1fr);
       min-height: calc(100dvh - 3.75rem);
       padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
     }
 
-    .workspace:not([data-view="list"]) .list,
-    .workspace:not([data-view="drawing"]) .drawing,
-    .workspace:not([data-view="results"]) .results {
+    .workspace:where(:not([data-view="list"])) .list,
+    .workspace:where(:not([data-view="drawing"])) .drawing,
+    .workspace:where(:not([data-view="results"])) .results {
       display: none;
     }
 

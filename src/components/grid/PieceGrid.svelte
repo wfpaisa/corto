@@ -41,6 +41,7 @@
     createRow,
     update,
     notify,
+    locked = false,
   }: {
     table: "panels" | "stock";
     title: string;
@@ -49,6 +50,7 @@
     columns: readonly Column[];
     createRow: () => T;
     update: (rows: T[], bands?: EdgeBand[]) => void;
+    locked?: boolean;
     notify: (message: string, error?: boolean) => void;
   } = $props();
 
@@ -104,7 +106,8 @@
   $effect(() => {
     if (
       editor &&
-      (rows[editor.at.row]?.id !== editor.id ||
+      (locked ||
+        rows[editor.at.row]?.id !== editor.id ||
         columns[editor.at.col]?.key !== editor.field.key)
     )
       editor = undefined;
@@ -130,8 +133,21 @@
       ?.focus();
   }
 
+  export async function revealRow(id: string) {
+    const row = rows.findIndex((item) => item.id === id);
+    if (row === -1) return;
+    const section = grid.closest("details");
+    if (section) section.open = true;
+    const at = { row, col: 0 };
+    choose(at);
+    await focusCell(at);
+    grid
+      .querySelector(`[data-cell="${row}:0"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
   async function startEdit(at: Cell, first?: string) {
-    if (editor && matches(editor.at, at)) return;
+    if (locked || (editor && matches(editor.at, at))) return;
     const field = columns[at.col];
     choose(at);
     editor = {
@@ -149,7 +165,8 @@
   function finishEdit(save: boolean) {
     const current = editor;
     editor = undefined;
-    if (!save || !current || rows[current.at.row]?.id !== current.id) return;
+    if (locked || !save || !current || rows[current.at.row]?.id !== current.id)
+      return;
     const previous = rows[current.at.row];
     if (!previous && !current.text.trim()) return;
     const row = writeCell(
@@ -164,6 +181,7 @@
   }
 
   function clearRange() {
+    if (locked) return;
     const next = rows.map((row, index) => {
       if (index < selected.top || index > selected.bottom) return row;
       return columns
@@ -174,6 +192,7 @@
   }
 
   function paste(text: string) {
+    if (locked) return;
     const at = active;
     const numeric = columns
       .slice(at.col)
@@ -207,6 +226,7 @@
   }
 
   function pasteCells(event: ClipboardEvent) {
+    if (locked) return;
     const text = event.clipboardData?.getData("text/plain");
     if (!text) return;
     if (editor) {
@@ -232,11 +252,13 @@
           selectAll = true;
           break;
         case "z":
+          if (locked) break;
           if (shiftKey) store.redo();
           else store.undo();
           void tick().then(() => focusCell(active));
           break;
         case "y":
+          if (locked) break;
           store.redo();
           void tick().then(() => focusCell(active));
           break;
@@ -356,6 +378,7 @@
   }
 
   function moveRow(from: number, target: number) {
+    if (locked) return;
     if (from < 0 || from === target || target < 0 || target > rows.length)
       return;
     const next = [...rows];
@@ -376,6 +399,7 @@
   }
 
   function load(matrix: string[][], replace: boolean) {
+    if (locked) throw new Error("Desbloquea las tablas para cargar filas.");
     const data = readList(
       matrix,
       columns,
@@ -396,7 +420,7 @@
 
   function saveEdges(edges: Panel["edges"], added: EdgeBand[]) {
     const panel = edgePanel;
-    if (panel) {
+    if (!locked && panel) {
       store.replaceRows(
         "panels",
         store.project.panels.map((row) =>
@@ -416,31 +440,31 @@
 
 <FoldSection {title} {icon} {count}>
   {#snippet actions()}
-    <TableMenu
-      label={title}
-      count={rows.length}
-      {notify}
-      {paste}
-      {load}
-      matrix={() =>
-        listMatrix(rows, store.project.edgeBands, table === "panels")}
-      template={() => [columns.map(({ label }) => label)]}
-      copy={() =>
-        toTsv(
-          rows,
-          {
-            top: 0,
-            left: 0,
-            bottom: rows.length - 1,
-            right: columns.length - 1,
-          },
-          columns,
-        )}
-      clear={() => {
-        update([]);
-        choose({ row: 0, col: 0 });
-      }}
-    />
+    {#if !locked}<TableMenu
+        label={title}
+        count={rows.length}
+        {notify}
+        {paste}
+        {load}
+        matrix={() =>
+          listMatrix(rows, store.project.edgeBands, table === "panels")}
+        template={() => [columns.map(({ label }) => label)]}
+        copy={() =>
+          toTsv(
+            rows,
+            {
+              top: 0,
+              left: 0,
+              bottom: rows.length - 1,
+              right: columns.length - 1,
+            },
+            columns,
+          )}
+        clear={() => {
+          update([]);
+          choose({ row: 0, col: 0 });
+        }}
+      />{/if}
   {/snippet}
 
   <div class="grid-scroll">
@@ -449,6 +473,7 @@
       role="grid"
       aria-label={title}
       aria-multiselectable="true"
+      aria-readonly={locked}
       aria-rowcount={rows.length + 2}
       aria-colcount={columns.length + 1}
       style:--row-buttons={rowButtons}
@@ -481,6 +506,9 @@
         {#each [...rows, undefined] as row, index (row?.id ?? null)}
           <tr
             aria-rowindex={index + 2}
+            class:linked={row &&
+              store.selection?.table === table &&
+              store.selection.rowId === row.id}
             class:ghost={!row}
             class:disabled={row && !row.enabled}
             class:drop-target={dropAt === index && dragged}
@@ -553,7 +581,7 @@
               class="actions-cell"
             >
               {#if row}
-                <div class="row-actions">
+                <div class="row-actions" inert={locked}>
                   {#if showEdges && "edges" in row}
                     {@const edges = (row as Panel).edges}
                     <button
@@ -658,7 +686,7 @@
   {/each}
 </datalist>
 
-{#if edgePanel}
+{#if edgePanel && !locked}
   {#key edgePanel.id}
     <EdgeModal
       panel={edgePanel}
@@ -733,6 +761,10 @@
   .disabled .value {
     color: var(--text-muted);
   }
+  .linked td:first-child {
+    box-shadow: inset 3px 0 var(--accent);
+  }
+  .linked td,
   td[aria-selected="true"] {
     background: var(--accent-soft);
   }
