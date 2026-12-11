@@ -184,6 +184,95 @@
     }
   }
 
+  // Ancho de la lista (divisor entre paneles y plano). Solo en tablet y escritorio.
+  const splitKey = "corto:split";
+  const minListWidth = 240;
+  const minDrawingWidth = 320;
+  let workspace = $state<HTMLElement>();
+  let listWidth = $state<number | null>(readSplit());
+  let resizing = $state(false);
+
+  function readSplit(): number | null {
+    try {
+      const value = Number(localStorage.getItem(splitKey));
+      return Number.isFinite(value) && value > 0 ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveSplit() {
+    try {
+      if (listWidth === null) localStorage.removeItem(splitKey);
+      else localStorage.setItem(splitKey, String(Math.round(listWidth)));
+    } catch {
+      // Sin almacenamiento: el ancho dura solo esta sesión.
+    }
+  }
+
+  /** Límites del ancho de la lista según el espacio actual. */
+  function splitBounds() {
+    const list = workspace?.querySelector<HTMLElement>(".list");
+    const drawing = workspace?.querySelector<HTMLElement>(".drawing");
+    if (!list || !drawing) return null;
+    const left = list.getBoundingClientRect().left;
+    const right = drawing.getBoundingClientRect().right;
+    const gap =
+      drawing.getBoundingClientRect().left - list.getBoundingClientRect().right;
+    return {
+      left,
+      gap,
+      current: list.getBoundingClientRect().width,
+      max: Math.max(minListWidth, right - left - gap - minDrawingWidth),
+    };
+  }
+
+  function setListWidth(width: number) {
+    const bounds = splitBounds();
+    if (!bounds) return;
+    listWidth = Math.min(bounds.max, Math.max(minListWidth, width));
+  }
+
+  function splitDown(event: PointerEvent) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    resizing = true;
+  }
+
+  function splitMove(event: PointerEvent) {
+    if (!resizing) return;
+    const bounds = splitBounds();
+    if (bounds) setListWidth(event.clientX - bounds.left - bounds.gap / 2);
+  }
+
+  function splitUp() {
+    if (!resizing) return;
+    resizing = false;
+    saveSplit();
+  }
+
+  function splitKeys(event: KeyboardEvent) {
+    const bounds = splitBounds();
+    if (!bounds) return;
+    const step = event.shiftKey ? 64 : 16;
+    const next = {
+      ArrowLeft: bounds.current - step,
+      ArrowRight: bounds.current + step,
+      Home: minListWidth,
+      End: bounds.max,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    setListWidth(next);
+    saveSplit();
+  }
+
+  function resetSplit() {
+    listWidth = null;
+    saveSplit();
+  }
+
   async function selectPanel(id: string) {
     store.selection = { table: "panels", rowId: id, column: "length" };
     store.ui.view = "list";
@@ -249,8 +338,11 @@
 
 <main
   class="workspace"
+  bind:this={workspace}
   data-view={store.ui.view}
   class:guiding={store.ui.guiding}
+  class:resizing
+  style:--list-width={listWidth === null ? undefined : `${listWidth}px`}
 >
   <aside class="list" id="list" aria-label="Lista del proyecto">
     {#if store.stale}<div class="mobile-stale">
@@ -305,6 +397,26 @@
       </div>
     </FoldSection>
   </aside>
+
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (Divisor movible: role="separator" con valor es interactivo.) -->
+  <div
+    class="splitter"
+    role="separator"
+    tabindex="0"
+    aria-orientation="vertical"
+    aria-controls="list"
+    aria-label="Ancho de la lista. Arrastra o usa las flechas; doble clic restablece."
+    aria-valuemin={minListWidth}
+    aria-valuenow={listWidth === null ? undefined : Math.round(listWidth)}
+    title="Arrastra para cambiar el ancho · doble clic para restablecer"
+    onpointerdown={splitDown}
+    onpointermove={splitMove}
+    onpointerup={splitUp}
+    onpointercancel={splitUp}
+    onlostpointercapture={splitUp}
+    ondblclick={resetSplit}
+    onkeydown={splitKeys}
+  ></div>
 
   <section class="drawing card" id="drawing" aria-labelledby="drawing-title">
     <div class="card-heading">
@@ -410,11 +522,9 @@
 
   .workspace {
     display: grid;
-    grid-template-columns: clamp(19rem, 29vw, 26.25rem) minmax(0, 1fr) clamp(
-        15rem,
-        21vw,
-        18.75rem
-      );
+    grid-template-columns:
+      min(var(--list-width, clamp(19rem, 29vw, 26.25rem)), 55vw)
+      minmax(0, 1fr) clamp(15rem, 21vw, 18.75rem);
     gap: var(--sp-16);
     min-height: calc(100dvh - 4rem);
     padding: var(--sp-16) clamp(0.75rem, 2vw, 1.5rem);
@@ -486,6 +596,73 @@
     overflow: hidden;
   }
 
+  /* Divisor entre la lista y el plano: ocupa el hueco a la izquierda del plano. */
+  .splitter {
+    display: none;
+  }
+
+  @media (width >= 768px) {
+    .list {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .drawing {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .splitter {
+      position: relative;
+      z-index: 1;
+      display: block;
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: start;
+      width: var(--sp-16);
+      margin-left: calc(-1 * var(--sp-16));
+      cursor: col-resize;
+      touch-action: none;
+    }
+    .splitter::before {
+      position: absolute;
+      inset: var(--sp-8) calc(50% - 1px);
+      border-radius: 1px;
+      background: transparent;
+      content: "";
+      transition: background-color 0.15s;
+    }
+    .splitter::after {
+      position: absolute;
+      top: 50%;
+      left: calc(50% - 2px);
+      width: 4px;
+      height: 2.5rem;
+      margin-top: -1.25rem;
+      border-radius: 2px;
+      background: var(--border-strong, var(--border));
+      content: "";
+      transition: background-color 0.15s;
+    }
+    .splitter:hover::before,
+    .resizing .splitter::before {
+      background: var(--accent-soft);
+    }
+    .splitter:hover::after,
+    .splitter:focus-visible::after,
+    .resizing .splitter::after {
+      background: var(--accent);
+    }
+    .splitter:focus-visible {
+      outline: none;
+    }
+    .splitter:focus-visible::before {
+      background: var(--accent);
+    }
+    .resizing {
+      cursor: col-resize;
+      user-select: none;
+    }
+  }
+
   @media (width >= 1024px) {
     /* El plano ocupa todo el alto visible y se queda fijo al desplazar la página. */
     .drawing {
@@ -494,6 +671,17 @@
       align-self: start;
       height: calc(100dvh - 4rem - 2 * var(--sp-16));
       min-height: 26rem;
+    }
+    .splitter {
+      position: sticky;
+      top: var(--sp-16);
+      align-self: start;
+      height: calc(100dvh - 4rem - 2 * var(--sp-16));
+      min-height: 26rem;
+    }
+    .results {
+      grid-column: 3;
+      grid-row: 1;
     }
   }
 
@@ -536,7 +724,7 @@
     }
 
     .workspace {
-      grid-template-columns: minmax(17rem, 2fr) minmax(0, 3fr);
+      grid-template-columns: min(var(--list-width, 40%), 60vw) minmax(0, 1fr);
       grid-template-rows: 1fr auto;
     }
 

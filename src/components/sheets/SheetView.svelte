@@ -38,6 +38,7 @@
     edgeColors,
     hovered = null,
     selectedId,
+    linkedId,
     hover,
     select,
   }: {
@@ -64,6 +65,8 @@
     edgeColors?: ReadonlyMap<string, string>;
     hovered?: PlacedPanel | null;
     selectedId?: string;
+    /** Panel resaltado desde la tabla (fila bajo el puntero). */
+    linkedId?: string;
     hover?: (panel: PlacedPanel | null) => void;
     select?: (id: string) => void;
   } = $props();
@@ -417,6 +420,7 @@
         {@const active =
           piece.panelId === hovered?.panelId ||
           piece.panelId === selectedId ||
+          piece.panelId === linkedId ||
           piece === revealed}
         <g
           class="piece"

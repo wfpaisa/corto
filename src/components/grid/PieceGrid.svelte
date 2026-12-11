@@ -621,6 +621,16 @@
               store.selection?.table === table &&
               store.selection.rowId === row.id}
             class:ghost={!row}
+            class:pointed={row &&
+              table === "panels" &&
+              store.ui.hoveredPanel === row.id}
+            onpointerenter={() => {
+              if (row && table === "panels") store.ui.hoveredPanel = row.id;
+            }}
+            onpointerleave={() => {
+              if (row && store.ui.hoveredPanel === row.id)
+                store.ui.hoveredPanel = null;
+            }}
             class:disabled={row && !row.enabled}
             class:drop-target={dropAt === index && dragged}
             ondragover={(event) => {
@@ -882,6 +892,12 @@
     color: var(--text-muted);
   }
   .linked td:first-child {
+    box-shadow: inset 3px 0 var(--accent);
+  }
+  .pointed td {
+    background: var(--bg-hover);
+  }
+  .pointed td:first-child {
     box-shadow: inset 3px 0 var(--accent);
   }
   .linked td,

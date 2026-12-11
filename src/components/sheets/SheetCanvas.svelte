@@ -219,6 +219,41 @@
       : null;
   });
 
+  /** Al elegir una fila, si ninguna de sus piezas está a la vista, lleva el plano a la primera. */
+  function revealPanel(id: string) {
+    if (!viewport || store.ui.guiding) return;
+    const pieces = [
+      ...viewport.querySelectorAll<SVGGElement>(
+        `.piece[data-panel-id="${CSS.escape(id)}"]`,
+      ),
+    ];
+    if (!pieces.length) return;
+    const view = viewport.getBoundingClientRect();
+    const visible = pieces.some((piece) => {
+      const rect = piece.getBoundingClientRect();
+      return (
+        rect.bottom > view.top &&
+        rect.top < view.bottom &&
+        rect.right > view.left &&
+        rect.left < view.right
+      );
+    });
+    if (visible) return;
+    const rect = pieces[0].getBoundingClientRect();
+    viewport.scrollTo({
+      top: viewport.scrollTop + rect.top - view.top - view.height / 3,
+      left: viewport.scrollLeft + rect.left - view.left - view.width / 3,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  }
+
+  $effect(() => {
+    const id = selectedId;
+    if (id) untrack(() => requestAnimationFrame(() => revealPanel(id)));
+  });
+
   function reportVisibleSheet() {
     if (!viewport?.clientWidth || !viewport.clientHeight || store.ui.guiding)
       return;
@@ -383,6 +418,7 @@
     pointers.set(event.pointerId, point);
     dragging = gesture = true;
     hoveredPiece = null;
+    store.ui.hoveredPanel = null;
   }
 
   function pointerUp(event: PointerEvent) {
@@ -499,8 +535,12 @@
           {edgeColors}
           {hovered}
           {selectedId}
+          linkedId={store.ui.hoveredPanel ?? undefined}
           hover={(piece) => {
-            if (!dragging && !store.ui.guiding) hoveredPiece = piece;
+            if (!dragging && !store.ui.guiding) {
+              hoveredPiece = piece;
+              store.ui.hoveredPanel = piece?.panelId ?? null;
+            }
           }}
           select={(id) => {
             if (!store.ui.guiding) {

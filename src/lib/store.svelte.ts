@@ -21,6 +21,8 @@ export function createProjectStore() {
     highlightedCut: null as number | null,
     guidedStep: 0,
     guiding: false,
+    /** Panel bajo el puntero, en la tabla o en el plano, para resaltarlo en el otro lado. */
+    hoveredPanel: null as string | null,
   });
 
   let past = $state.raw<Project[]>([]);
