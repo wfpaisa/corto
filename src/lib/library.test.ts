@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   exportLibrary,
   LIBRARY_KEY,
@@ -73,4 +73,22 @@ it("restaura un respaldo y conserva la versión más reciente", () => {
   const single = mergeBackup([], JSON.stringify(named("Suelto")));
   expect(single.added).toBe(1);
   expect(() => mergeBackup([], "nada")).toThrow("JSON válido");
+});
+
+describe("plano de un corte guardado", () => {
+  it("se guarda con el corte y se conserva si el proyecto no cambia", () => {
+    const project = createProject();
+    const plan = { s: [], u: [] };
+    const first = upsertEntry([], project, undefined, 1, plan);
+    expect(first.entry.plan).toEqual(plan);
+    const again = upsertEntry(first.entries, project, first.entry.id, 2);
+    expect(again.entry.plan).toEqual(plan);
+    const changed = upsertEntry(
+      again.entries,
+      { ...project, name: "Otro" },
+      first.entry.id,
+      3,
+    );
+    expect(changed.entry.plan).toBeUndefined();
+  });
 });

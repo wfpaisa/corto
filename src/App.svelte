@@ -25,6 +25,7 @@
   import FoldSection from "./components/FoldSection.svelte";
   import Icon from "./components/Icon.svelte";
   import Toast from "./components/Toast.svelte";
+  import { library } from "./lib/library.svelte";
   import { prefs } from "./lib/prefs.svelte";
   import { store } from "./lib/store.svelte";
   import { projectSync, syncProject } from "./lib/url/sync.svelte";
@@ -95,6 +96,8 @@
   }
 
   syncProject();
+  // El plano calculado se guarda con su corte de «Mis cortes».
+  $effect(() => library.keepPlan(store.project));
   let feedback = $state<{ message: string; error: boolean } | null>(null);
   function notify(message: string, error = false) {
     feedback = { message, error };
@@ -540,12 +543,12 @@
   {/each}
 </nav>
 
-{#if printing}
-  {#if result && stats}
-    <PrintReport {...result} {stats} />
-  {:else}
-    <PrintList project={store.project} />
-  {/if}
+<!-- El informe está siempre en la página (oculto en pantalla) para que
+     imprimir funcione aunque el navegador no avise antes con beforeprint. -->
+{#if result && stats}
+  <PrintReport {...result} {stats} />
+{:else if printing || store.project.panels.length}
+  <PrintList project={store.project} />
 {/if}
 
 <style>

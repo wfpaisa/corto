@@ -35,6 +35,14 @@
 
   const current = $derived(library.current);
   const unsaved = $derived(library.unsaved(store.project));
+  /** Si ya se guardó, la confirmación pendiente sobra. */
+  const confirmNeeded = $derived(library.needsConfirm(store.project));
+  /** El corte abierto va primero; el resto, del más reciente al más antiguo. */
+  const ordered = $derived(
+    current
+      ? [current, ...library.entries.filter((entry) => entry !== current)]
+      : library.entries,
+  );
   const kilobytes = $derived(
     Math.max(1, Math.round(libraryBytes(library.entries) / 1024)),
   );
@@ -51,6 +59,8 @@
   }
 
   function save(asNew: boolean) {
+    pendingOpen = undefined;
+    pendingDelete = undefined;
     report(() => {
       const entry = library.save(store.project, asNew);
       return `«${entry.project.name}» guardado en este navegador.`;
@@ -156,24 +166,45 @@
   hidden
 />
 
-{#snippet confirmOpen()}
+{#snippet confirmOpen(target: string)}
+  {@const reload = target === current?.id}
   <div class="confirm" role="alert">
-    <span>El proyecto abierto tiene cambios sin guardar.</span>
-    <span class="confirm-actions">
-      {#if pendingOpen !== current?.id}
+    <span>
+      {reload
+        ? "Se perderán los cambios que no guardaste."
+        : `«${store.project.name || "Proyecto sin título"}» tiene cambios sin guardar.`}
+    </span>
+    <span class="row-actions">
+      {#if !reload}
         <Button size="sm" variant="secondary" onclick={() => confirmed(true)}
           >Guardar y abrir</Button
         >
       {/if}
       <Button size="sm" onclick={() => confirmed(false)}
-        >{pendingOpen === current?.id
-          ? "Descartar cambios"
-          : "Abrir sin guardar"}</Button
+        >{reload ? "Descartar cambios" : "Abrir sin guardar"}</Button
       >
       <Button
         size="sm"
         variant="ghost"
         onclick={() => (pendingOpen = undefined)}>Cancelar</Button
+      >
+    </span>
+  </div>
+{/snippet}
+
+{#snippet confirmDelete(entry: SavedProject)}
+  <div class="confirm" role="alert">
+    <span
+      >¿Borrar «{entry.project.name}» de este navegador? No se puede deshacer.</span
+    >
+    <span class="row-actions">
+      <Button size="sm" variant="danger" onclick={() => remove(entry)}
+        >Borrar</Button
+      >
+      <Button
+        size="sm"
+        variant="ghost"
+        onclick={() => (pendingDelete = undefined)}>Cancelar</Button
       >
     </span>
   </div>
@@ -187,135 +218,120 @@
   width="modal-panel-width-lg"
 >
   <div class="local-note" role="note">
-    <Icon name="alert-02" size={18} />
-    <div>
-      <p>
-        <strong>Todo se guarda solo en este navegador.</strong> Si borras los datos
-        de navegación, usas una ventana privada o cambias de equipo, los cortes se
-        pierden. Descarga un respaldo de vez en cuando.
-      </p>
-      <span class="note-actions">
-        <Button
-          size="sm"
-          disabled={!library.entries.length}
-          onclick={downloadBackup}>Descargar respaldo</Button
-        >
-        <Button size="sm" variant="ghost" onclick={() => backupInput?.click()}
-          >Restaurar respaldo</Button
-        >
-      </span>
-    </div>
+    <Icon name="alert-02" size={16} />
+    <p>
+      <strong>Solo en este navegador.</strong> Si borras sus datos o cambias de equipo,
+      los cortes se pierden.
+    </p>
+    <span class="row-actions">
+      <Button
+        size="sm"
+        disabled={!library.entries.length}
+        onclick={downloadBackup}>Descargar respaldo</Button
+      >
+      <Button size="sm" onclick={() => backupInput?.click()}>Restaurar</Button>
+    </span>
   </div>
 
-  <section class="open-project" aria-label="Proyecto abierto">
-    <div class="open-copy">
-      <span class="label">Proyecto abierto</span>
-      <strong>{store.project.name || "Proyecto sin título"}</strong>
-      <span class="meta">
-        {#if !current}
-          No está en la lista
-        {:else if unsaved}
-          Cambios sin guardar en «{current.project.name}»
-        {:else}
-          Guardado {dateFormat.format(current.savedAt)}
-        {/if}
-      </span>
-    </div>
-    <span class="open-actions">
+  <div class="toolbar">
+    <span class="label">Cortes guardados</span>
+    <span class="row-actions">
       {#if current}
-        <Button
-          variant="secondary"
-          disabled={!unsaved}
-          onclick={() => save(false)}>Guardar cambios</Button
-        >
-        <Button onclick={() => save(true)}>Guardar como nuevo</Button>
-      {:else}
-        <Button variant="secondary" onclick={() => save(true)}
-          >Guardar en la lista</Button
+        <Button size="sm" variant="ghost" onclick={() => save(true)}
+          >Guardar una copia</Button
         >
       {/if}
-      <Button variant="ghost" onclick={() => requestOpen("new")}
+      <Button size="sm" variant="ghost" onclick={() => requestOpen("new")}
         >Nuevo proyecto</Button
       >
     </span>
-    {#if pendingOpen === "new"}{@render confirmOpen()}{/if}
-  </section>
+  </div>
+  {#if pendingOpen === "new" && confirmNeeded}{@render confirmOpen("new")}{/if}
 
   {#if status}<p class="status" role="status">{status}</p>{/if}
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 
-  {#if library.entries.length}
-    <ul class="list">
-      {#each library.entries as entry (entry.id)}
-        {@const isCurrent = entry.id === current?.id}
-        <li class:current={isCurrent}>
-          <div class="entry-copy">
-            <strong>
-              {entry.project.name || "Proyecto sin título"}
-              {#if isCurrent}<span class="badge">Abierto</span>{/if}
-            </strong>
-            <span class="meta">
-              {dateFormat.format(entry.savedAt)} · {pieces(entry.project)} · {sheets(
-                entry.project,
-              )}
-            </span>
-          </div>
-          <span class="entry-actions">
-            <Button
-              size="sm"
-              disabled={isCurrent && !unsaved}
-              tip={isCurrent && unsaved
-                ? "Volver a la versión guardada"
-                : undefined}
-              onclick={() => requestOpen(entry)}
-              >{isCurrent ? "Recargar" : "Abrir"}</Button
-            >
-            <Button
-              size="sm"
-              variant="ghost"
-              tip="Descargar este corte como archivo"
-              onclick={() => downloadProject(entry.project)}>Descargar</Button
-            >
-            <Button
-              size="sm"
-              variant="ghost"
-              class="btn-icon"
-              tip="Borrar de este navegador"
-              aria-label={`Borrar «${entry.project.name}»`}
-              onclick={() => {
-                pendingDelete = entry.id;
-                pendingOpen = undefined;
-              }}
-            >
-              <Icon name="cancel-01" size={15} />
-            </Button>
+  <ul class="list">
+    {#if !current}
+      <li class="current">
+        <div class="entry-copy">
+          <strong>
+            {store.project.name || "Proyecto sin título"}
+            <span class="badge">Abierto</span>
+          </strong>
+          <span class="meta warn">Todavía no está guardado en la lista</span>
+        </div>
+        <span class="row-actions">
+          <Button size="sm" variant="secondary" onclick={() => save(true)}
+            >Guardar</Button
+          >
+        </span>
+      </li>
+    {/if}
+    {#each ordered as entry (entry.id)}
+      {@const isCurrent = entry.id === current?.id}
+      <li class:current={isCurrent}>
+        <div class="entry-copy">
+          <strong>
+            {entry.project.name || "Proyecto sin título"}
+            {#if isCurrent}<span class="badge">Abierto</span>{/if}
+          </strong>
+          <span class="meta">
+            {#if isCurrent && unsaved}
+              <span class="warn">Cambios sin guardar</span> ·
+            {/if}
+            {dateFormat.format(entry.savedAt)} · {pieces(entry.project)} · {sheets(
+              entry.project,
+            )}{entry.plan ? " · con plano" : ""}
           </span>
-          {#if pendingOpen === entry.id}{@render confirmOpen()}{/if}
-          {#if pendingDelete === entry.id}
-            <div class="confirm" role="alert">
-              <span
-                >¿Borrar «{entry.project.name}» de este navegador? No se puede
-                deshacer.</span
+        </div>
+        <span class="row-actions">
+          {#if isCurrent}
+            {#if unsaved}
+              <Button size="sm" variant="secondary" onclick={() => save(false)}
+                >Guardar</Button
               >
-              <span class="confirm-actions">
-                <Button size="sm" variant="danger" onclick={() => remove(entry)}
-                  >Borrar</Button
-                >
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onclick={() => (pendingDelete = undefined)}>No</Button
-                >
-              </span>
-            </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                tip="Volver a la versión guardada"
+                onclick={() => requestOpen(entry)}>Descartar</Button
+              >
+            {/if}
+          {:else}
+            <Button size="sm" onclick={() => requestOpen(entry)}>Abrir</Button>
           {/if}
-        </li>
-      {/each}
-    </ul>
-  {:else}
+          <Button
+            size="sm"
+            variant="ghost"
+            tip="Descargar este corte como archivo"
+            onclick={() => downloadProject(entry.project)}>Descargar</Button
+          >
+          <Button
+            size="sm"
+            variant="ghost"
+            class="btn-icon"
+            tip="Borrar de este navegador"
+            aria-label={`Borrar «${entry.project.name}»`}
+            onclick={() => {
+              pendingDelete = entry.id;
+              pendingOpen = undefined;
+            }}
+          >
+            <Icon name="cancel-01" size={15} />
+          </Button>
+        </span>
+        {#if pendingOpen === entry.id && confirmNeeded}{@render confirmOpen(
+            entry.id,
+          )}{/if}
+        {#if pendingDelete === entry.id}{@render confirmDelete(entry)}{/if}
+      </li>
+    {/each}
+  </ul>
+  {#if !library.entries.length}
     <p class="empty">
-      Todavía no hay cortes guardados. Usa «Guardar en la lista» para guardar el
-      proyecto abierto y volver a él después.
+      Guarda el proyecto abierto para tenerlo en la lista y volver a él cuando
+      quieras.
     </p>
   {/if}
 
@@ -332,44 +348,40 @@
 <style>
   .local-note {
     display: flex;
-    gap: var(--sp-8);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8) var(--sp-12);
     margin-bottom: var(--sp-16);
-    padding: var(--sp-12);
+    padding: var(--sp-8) var(--sp-12);
     border-radius: var(--radius-sm);
     background: var(--warning-bg);
     color: var(--warning);
+    font-size: var(--text-sm);
   }
   .local-note > :global(.icon) {
     flex: none;
-    margin-top: 2px;
   }
   .local-note p {
-    margin: 0 0 var(--sp-8);
+    flex: 1 1 16rem;
+    margin: 0;
   }
-  .note-actions,
-  .open-actions,
-  .entry-actions,
-  .confirm-actions {
+  .row-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--sp-6);
+    gap: var(--sp-4);
   }
-  .open-project {
+  .toolbar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--sp-12);
-    padding-bottom: var(--sp-16);
-    border-bottom: 1px solid var(--border);
+    gap: var(--sp-8);
   }
-  .open-copy,
   .entry-copy {
     display: grid;
+    flex: 1 1 14rem;
     min-width: 0;
   }
-  .open-copy strong,
   .entry-copy strong {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -387,9 +399,13 @@
     color: var(--text-muted);
     font-size: var(--text-xs);
   }
+  .warn {
+    color: var(--warning);
+    font-weight: 500;
+  }
   .status,
   .error {
-    margin: var(--sp-12) 0 0;
+    margin: var(--sp-8) 0 0;
     font-size: var(--text-xs);
   }
   .error {
@@ -398,7 +414,7 @@
   .list {
     display: grid;
     gap: var(--sp-4);
-    margin: var(--sp-12) 0 0;
+    margin: var(--sp-8) 0 0;
     padding: 0;
     list-style: none;
   }
@@ -418,9 +434,6 @@
   li.current {
     box-shadow: inset 3px 0 var(--accent);
   }
-  .entry-copy {
-    flex: 1 1 14rem;
-  }
   .badge {
     margin-left: var(--sp-6);
     padding: 1px var(--sp-6);
@@ -435,12 +448,17 @@
     flex: 1 0 100%;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: end;
+    justify-content: space-between;
     gap: var(--sp-8);
+    margin-top: var(--sp-4);
+    padding: var(--sp-8);
+    border-radius: var(--radius-sm);
+    background: var(--warning-bg);
+    color: var(--warning);
     font-size: var(--text-xs);
   }
   .empty {
-    margin: var(--sp-16) 0 0;
+    margin: var(--sp-12) 0 0;
   }
   .usage {
     margin-right: auto;

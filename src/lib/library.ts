@@ -1,4 +1,5 @@
 import { newId, normalizeProject, type Project } from "./model";
+import type { Plan } from "./url/plan";
 
 /** Cortes guardados a mano en este navegador, aparte del proyecto abierto. */
 export const LIBRARY_KEY = "corto:library";
@@ -9,6 +10,8 @@ export interface SavedProject {
   id: string;
   savedAt: number;
   project: Project;
+  /** Plano calculado para `project`, en el mismo formato que el enlace. */
+  plan?: Plan;
 }
 
 interface LibraryFile {
@@ -28,6 +31,10 @@ function normalizeEntry(value: unknown): SavedProject | null {
           ? entry.savedAt
           : Date.now(),
       project: normalizeProject(entry.project),
+      // Se valida contra el proyecto al abrirlo; si no encaja, se ignora.
+      ...(entry.plan && typeof entry.plan === "object"
+        ? { plan: entry.plan as Plan }
+        : {}),
     };
   } catch {
     return null;
@@ -65,17 +72,28 @@ export function writeLibrary(storage: Storage, entries: SavedProject[]): void {
   storage.setItem(LIBRARY_KEY, JSON.stringify(entries));
 }
 
-/** Guarda `project` en `id` si existe; si no, como un corte nuevo. */
+/**
+ * Guarda `project` en `id` si existe; si no, como un corte nuevo. Sin `plan`,
+ * conserva el plano que ya tenía el corte si el proyecto no cambió.
+ */
 export function upsertEntry(
   entries: SavedProject[],
   project: Project,
   id?: string,
   now = Date.now(),
+  plan?: Plan,
 ): { entries: SavedProject[]; entry: SavedProject } {
-  const entry = {
-    id: id && entries.some((item) => item.id === id) ? id : newId(),
+  const existing = id ? entries.find((item) => item.id === id) : undefined;
+  const kept =
+    plan ??
+    (existing && sameProject(existing.project, project)
+      ? existing.plan
+      : undefined);
+  const entry: SavedProject = {
+    id: existing ? existing.id : newId(),
     savedAt: now,
     project,
+    ...(kept ? { plan: kept } : {}),
   };
   return {
     entry,

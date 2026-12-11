@@ -7,7 +7,9 @@ import {
   type SavedProject,
 } from "./library";
 import type { Project } from "./model";
+import type { Layout } from "./solver/adapter";
 import { store } from "./store.svelte";
+import { decodePlan, encodePlan, type Plan } from "./url/plan";
 
 function storage(): Storage | undefined {
   try {
@@ -51,6 +53,14 @@ function persist(next: SavedProject[]) {
   entries = next;
 }
 
+/** Plano vigente de `project`, codificado para guardarlo. */
+function planFor(project: Project): Plan | undefined {
+  const result = store.result;
+  return result && result.project === project
+    ? encodePlan(project, result.layout)
+    : undefined;
+}
+
 function setCurrent(id: string | null) {
   currentId = id;
   try {
@@ -80,6 +90,8 @@ export const library = {
       entries,
       project,
       asNew ? undefined : (currentId ?? undefined),
+      Date.now(),
+      planFor(project),
     );
     persist(result.entries);
     setCurrent(result.entry.id);
@@ -95,8 +107,35 @@ export const library = {
   /** Abre un corte guardado, o un proyecto nuevo sin vínculo. */
   load(project: Project, entry?: SavedProject) {
     store.replaceProject(project);
-    store.setLayout(null);
+    const layout: Layout | undefined = entry?.plan
+      ? decodePlan(store.project, entry.plan)
+      : undefined;
+    store.setLayout(layout ?? null);
     setCurrent(entry?.id ?? null);
+  },
+  /**
+   * Al calcular un proyecto que coincide con su corte guardado, el plano se
+   * guarda con él sin pedirlo: no cambia los datos, solo evita recalcular.
+   */
+  keepPlan(project: Project) {
+    const current = this.current;
+    const plan = planFor(project);
+    if (
+      !current ||
+      !plan ||
+      !sameProject(current.project, project) ||
+      JSON.stringify(current.plan) === JSON.stringify(plan)
+    )
+      return;
+    try {
+      persist(
+        entries.map((entry) =>
+          entry.id === current.id ? { ...entry, plan } : entry,
+        ),
+      );
+    } catch {
+      // Sin espacio, el corte sigue guardado sin su plano.
+    }
   },
   remove(id: string) {
     persist(entries.filter((entry) => entry.id !== id));

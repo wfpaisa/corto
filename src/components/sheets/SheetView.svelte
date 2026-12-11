@@ -683,9 +683,15 @@
     stroke-width: 1.25px;
     pointer-events: none;
   }
-  g[role="button"]:focus-visible > .offcut-hatch {
+  /* El anillo de foco del navegador salía grueso y fuera del tablero: el
+     sobrante enfocado se marca con su propio borde, dentro del plano. */
+  g[role="button"] {
+    cursor: pointer;
+    outline: none;
+  }
+  g[role="button"]:focus > .offcut-hatch {
     stroke: var(--bp-highlight);
-    stroke-width: 2px;
+    stroke-width: 1.5px;
   }
   .offcut-hatch {
     stroke: var(--bp-ink-soft);
