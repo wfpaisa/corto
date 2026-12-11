@@ -15,6 +15,8 @@ interface Notice {
 }
 
 let notice = $state.raw<Notice | null>(null);
+/** Proyecto recién abierto desde un enlace, para ofrecer calcular sus cortes. */
+let linkPrompt = $state.raw<Project | null>(null);
 let storage: Storage | undefined;
 let localProject: Project | undefined;
 let invalidLocalProject: Project | undefined;
@@ -40,6 +42,12 @@ export const projectSync = {
   },
   dismiss() {
     notice = null;
+  },
+  get linkPrompt() {
+    return linkPrompt;
+  },
+  closeLinkPrompt() {
+    linkPrompt = null;
   },
 };
 
@@ -97,8 +105,12 @@ function applyLink(linked: Project, initial: boolean) {
       undo() {
         store.replaceProject(previous);
         notice = null;
+        linkPrompt = null;
       },
     };
+    linkPrompt = store.project.panels.some((panel) => panel.enabled)
+      ? store.project
+      : null;
   }
 }
 

@@ -17,6 +17,8 @@ export interface Prefs {
   tabletResultsOpen: boolean;
   /** Secciones plegables abiertas o cerradas, por nombre. */
   folds: Record<string, boolean>;
+  /** Ya vio la explicación de la primera visita. */
+  welcomed: boolean;
 }
 
 const defaults: Prefs = {
@@ -30,6 +32,7 @@ const defaults: Prefs = {
   view: "list",
   tabletResultsOpen: true,
   folds: {},
+  welcomed: false,
 };
 
 const choices: Partial<Record<keyof Prefs, readonly string[]>> = {

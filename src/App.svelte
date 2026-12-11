@@ -10,6 +10,8 @@
   import CutSequence from "./components/results/CutSequence.svelte";
   import AiModal from "./components/modals/AiModal.svelte";
   import LibraryModal from "./components/modals/LibraryModal.svelte";
+  import LinkModal from "./components/modals/LinkModal.svelte";
+  import WelcomeModal from "./components/modals/WelcomeModal.svelte";
   import SettingsModal from "./components/modals/SettingsModal.svelte";
   import Button from "./components/ui/Button.svelte";
   import SheetCanvas from "./components/sheets/SheetCanvas.svelte";
@@ -323,6 +325,19 @@
     request={libraryRequest}
   />{/if}
 {#if settingsOpen}<SettingsModal close={() => (settingsOpen = false)} />{/if}
+{#if projectSync.linkPrompt}
+  <LinkModal
+    project={projectSync.linkPrompt}
+    firstVisit={!prefs.welcomed}
+    {calculate}
+    close={() => {
+      projectSync.closeLinkPrompt();
+      prefs.welcomed = true;
+    }}
+  />
+{:else if !prefs.welcomed}
+  <WelcomeModal close={() => (prefs.welcomed = true)} />
+{/if}
 
 {#snippet staleNotice()}
   <div class="stale" role="status">
