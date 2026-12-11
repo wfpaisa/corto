@@ -25,8 +25,13 @@ clave, se usa el último valor. Usa estas claves en minúsculas:
 - n=Nombre%20del%20proyecto. Por defecto: Proyecto sin título.
 - k=0.3. Grosor del disco, número no negativo. Por defecto: 0.3.
 - d=1. Decimales de cálculo, entero de 0 a 3. Por defecto: 1.
-- t=1 o t=1,2,1,2. Saneado no negativo. Un valor aplica a los cuatro lados.
-  Cuatro valores van en el orden arriba,derecha,abajo,izquierda. Por defecto: 0.
+- t=1 o t=1,0.5,1,0.5. Saneado de bordes (también llamado refilado o
+  recorte de bordes): el material que se retira de cada borde del tablero
+  antes de colocar piezas, para quitar cantos dañados o desiguales. Se
+  descuenta en todos los tableros en stock. Número no negativo, en la misma
+  unidad que las medidas. Un valor aplica a los cuatro lados. Cuatro valores
+  van en el orden arriba,derecha,abajo,izquierda. Por defecto: 0 (sin
+  saneado).
 - ms=3. Máximo de etapas de corte, entero de 1 a 255. Omítelo para no fijar límite.
 - s=244x183x5. Tableros en stock.
 - p=60x40x2. Piezas que se van a cortar.
@@ -42,7 +47,9 @@ clave, se usa el último valor. Usa estas claves en minúsculas:
 - cs=2. Sobrante de canto por extremo; se suma dos veces por cada lado
   canteado en la longitud de canto necesaria. Por defecto: 0.
 - um=100. Unidades del proyecto por metro: 100 si trabajas en cm, 1000 si
-  trabajas en mm. Se usa para mostrar los metros de canto. Por defecto: 100.
+  trabajas en mm. Corto muestra con ella la unidad de los campos y los metros
+  de canto. Por defecto: 100 (cm). Si el usuario da medidas en mm, añade
+  um=1000 y escribe k, t y los grosores también en mm (por ejemplo k=3).
 
 En s y p separa las filas con punto y coma. Cada fila tiene la forma
 longitudxanchuraxcantidad. El lector también acepta X o × como separador.
@@ -94,13 +101,18 @@ quedan separadores de lista literales (en s/p usa %3B o %3D, y en cb usa
 Usa las medidas y cantidades del usuario y construye el fragmento legible
 siguiendo estas reglas. Usa la URL base indicada arriba. Procura que el
 enlace completo tenga unos 6000 caracteres como máximo. Agrupa piezas
-idénticas en una sola fila con su cantidad total. Devuelve solo el enlace,
+idénticas en una sola fila con su cantidad total. Si el usuario menciona
+saneado, refilado, recorte de bordes o bordes dañados del tablero, añade t
+con esa medida; si no lo menciona, omite t. Devuelve solo el enlace,
 en una línea, sin comillas, sin bloque de código y sin explicaciones.
 
 ## English summary
 
 Corto is a browser-based guillotine cutting optimizer. Build a readable URL
-fragment using n (name), k (kerf), d (decimal precision), t (edge trim),
-ms (maximum stages), s (stock), p (parts) and cb (edge bands). Use consistent
-units and percent-encode text. See the grammar and examples above. Keep the
+fragment using n (name), k (kerf), d (decimal precision), t (edge trim: the
+material removed from each stock sheet edge before placing parts, one value or
+top,right,bottom,left), ms (maximum stages), s (stock), p (parts), cb (edge
+bands), ce (subtract edge band thickness), cs (edge band overhang) and um
+(units per metre: 100 for cm, 1000 for mm). Use consistent units and
+percent-encode text. See the grammar and examples above. Keep the
 URL under about 6000 characters and return only the link.

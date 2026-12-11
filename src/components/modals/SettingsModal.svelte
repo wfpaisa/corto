@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { withUnit } from "$lib/dimensions";
   import { untrack } from "svelte";
   import { readNumber } from "$lib/model";
   import { store } from "$lib/store.svelte";
@@ -147,7 +148,11 @@
       {/if}
     </Select>
 
-    {@render label("offcut", t("settings.offcut"), t("settings.offcut.help"))}
+    {@render label(
+      "offcut",
+      withUnit(t("settings.offcut"), meter),
+      t("settings.offcut.help"),
+    )}
     <Input
       id={`${id}-offcut`}
       inputmode="decimal"
@@ -157,7 +162,8 @@
 
     <fieldset>
       <legend
-        >{t("settings.trim")} <InfoTip text={t("settings.trim.help")} /></legend
+        >{withUnit(t("settings.trim"), meter)}
+        <InfoTip text={t("settings.trim.help")} /></legend
       >
       <div class="edge-fields">
         <div class="board-diagram" aria-hidden="true">
@@ -185,7 +191,7 @@
 
     {@render label(
       "overhang",
-      t("settings.overhang"),
+      withUnit(t("settings.overhang"), meter),
       t("settings.overhang.help"),
     )}
     <Input

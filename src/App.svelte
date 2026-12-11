@@ -2,7 +2,7 @@
   import { flushSync, onDestroy, tick } from "svelte";
   import type { Project } from "./lib/model";
   import { getCuts } from "./lib/cuts";
-  import { orderDimensions } from "./lib/dimensions";
+  import { orderDimensions, withUnit } from "./lib/dimensions";
   import { layoutStats } from "./lib/stats";
   import PrintList from "./components/results/PrintList.svelte";
   import PrintReport from "./components/results/PrintReport.svelte";
@@ -398,7 +398,12 @@
     <FoldSection title={t("app.options")} name="Opciones" icon="settings-02">
       <div class="options">
         <label class="option">
-          <span>{t("app.kerf")}</span>
+          <span
+            >{withUnit(
+              t("app.kerf"),
+              store.project.settings.unitsPerMeter,
+            )}</span
+          >
           <Input
             class="kerf"
             disabled={locked}
