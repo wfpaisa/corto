@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Cut } from "$lib/cuts";
+  import { cutDescription, type Cut } from "$lib/cuts";
   import { measurementFormat } from "$lib/dimensions";
   import type { Project } from "$lib/model";
   import { portal } from "$lib/portal";
@@ -91,7 +91,7 @@
         Corte {store.ui.guidedStep + 1} de {cuts.length} · Panel {format.dimensions(
           cut.panel.w,
           cut.panel.h,
-        )} · {cut.axis} = {format.number(cut.at)}
+        )} · {cutDescription(cut, format.number)}
       </h2>
     </div>
     <div class="actions">

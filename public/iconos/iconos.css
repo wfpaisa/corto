@@ -109,6 +109,10 @@
   content: "\f2348";
 }
 
+.icon.icon-rotate-cw-square::before {
+  content: "\f24aa";
+}
+
 .icon.icon-ruler::before {
   content: "\f24cd";
 }

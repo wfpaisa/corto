@@ -189,6 +189,7 @@ button:disabled {
 }
 
 @page {
+  size: landscape;
   margin: 12mm;
 }
 

@@ -18,6 +18,11 @@ export interface Cut {
   origin: { x: number; y: number };
 }
 
+export function cutDescription(cut: Cut, format: (value: number) => string) {
+  const direction = cut.axis === "x" ? "a lo ancho" : "a lo largo";
+  return `Corte ${direction} a ${format(cut.at)}`;
+}
+
 export function sheetCuts(sheet: SheetLayout, sheetIndex: number): Cut[] {
   const cuts: Cut[] = [];
   const stage: CutNode[] = [sheet.root];

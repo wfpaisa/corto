@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ViewPreference } from "$lib/viewTransform";
   import Icon from "../Icon.svelte";
   import Button from "../ui/Button.svelte";
 
@@ -10,6 +11,8 @@
     hasLayout,
     zoom,
     minZoom,
+    orientation,
+    rotate,
     textScale = $bindable(1),
     adjustZoom,
     fit,
@@ -22,11 +25,19 @@
     hasLayout: boolean;
     zoom: number;
     minZoom: number;
+    orientation: ViewPreference;
+    rotate: () => void;
     textScale: number;
     adjustZoom: (factor: number) => void;
     fit: () => void;
     clear: () => void;
   } = $props();
+
+  const orientationNames: Record<ViewPreference, string> = {
+    auto: "automática",
+    horizontal: "horizontal",
+    vertical: "vertical",
+  };
 </script>
 
 <div class="toolbar" role="group" aria-label="Herramientas del plano">
@@ -61,6 +72,13 @@
       tip="Ajustar al ancho"
       disabled={!hasLayout}
       onclick={fit}><Icon name="square-arrow-left-right" size={18} /></Button
+    >
+    <Button
+      variant="ghost"
+      class="btn-icon"
+      aria-label="Girar plano"
+      tip={`Orientación: ${orientationNames[orientation]}`}
+      onclick={rotate}><Icon name="rotate-cw-square" size={18} /></Button
     >
   </div>
   <div class="tools">

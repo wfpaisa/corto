@@ -7,6 +7,11 @@
   import { store } from "$lib/store.svelte";
   import type { Project, Stock } from "$lib/model";
   import type { Layout, PlacedPanel, SheetLayout } from "$lib/solver/adapter";
+  import {
+    boardView,
+    resolveOrientation,
+    type ViewPreference,
+  } from "$lib/viewTransform";
   import Icon from "../Icon.svelte";
   import CanvasToolbar from "./CanvasToolbar.svelte";
   import SheetView from "./SheetView.svelte";
@@ -43,6 +48,16 @@
   let colors = $state(true);
   let dimensions = $state(true);
   let numbers = $state(false);
+  const viewKey = "corto:view";
+  const nextOrientation: Record<ViewPreference, ViewPreference> = {
+    auto: "horizontal",
+    horizontal: "vertical",
+    vertical: "auto",
+  };
+  let orientation = $state(readOrientation());
+  const drawingOrientation = $derived(
+    resolveOrientation(orientation, viewportWidth, viewportHeight),
+  );
   let hoveredPiece = $state.raw<PlacedPanel | null>(null);
   let dragging = $state(false);
   const pointers = new SvelteMap<number, { x: number; y: number }>();
@@ -75,9 +90,38 @@
       10 ** project.settings.decimals,
     ),
   );
-  const widest = $derived(
-    sheets.reduce((max, { stock }) => Math.max(max, stock.length), 0),
+  const drawings = $derived(
+    sheets.map((group) => ({
+      ...group,
+      board: boardView(
+        group.stock.length,
+        group.stock.width,
+        drawingOrientation,
+      ),
+    })),
   );
+  const widest = $derived(
+    drawings.reduce((max, { board }) => Math.max(max, board.width), 0),
+  );
+
+  function readOrientation(): ViewPreference {
+    try {
+      const saved = localStorage.getItem(viewKey);
+      if (saved === "horizontal" || saved === "vertical") return saved;
+    } catch {
+      // La preferencia se puede cambiar aunque el navegador impida guardarla.
+    }
+    return "auto";
+  }
+
+  function rotate() {
+    orientation = nextOrientation[orientation];
+    try {
+      localStorage.setItem(viewKey, orientation);
+    } catch {
+      // El cambio sigue disponible durante la sesión.
+    }
+  }
 
   function groupSheets(
     layout: Layout | null,
@@ -190,9 +234,9 @@
   $effect(() => {
     // La petición se vuelve a aplicar al abrir el plano en móvil.
     const request = store.ui.sheetRequest;
-    if (!viewportWidth || !viewportHeight || !sheets.length) return;
+    if (!viewportWidth || !viewportHeight || !drawings.length) return;
     const target = untrack(() => store.ui.sheetIndex);
-    const group = sheets.find(({ indices }) => indices.includes(target));
+    const group = drawings.find(({ indices }) => indices.includes(target));
     if (!group) return;
     let cancelled = false;
     void tick().then(() => {
@@ -339,6 +383,8 @@
   hasLayout={!!layout}
   zoom={currentZoom}
   {minZoom}
+  {orientation}
+  {rotate}
   {adjustZoom}
   {fit}
   {clear}
@@ -398,7 +444,7 @@
     </div>
   {:else}
     <div class="sheets">
-      {#each sheets as { sheet, stock, index, indices, cuts } (index)}
+      {#each drawings as { sheet, stock, board, index, indices, cuts } (index)}
         {@const focused =
           activeCut && indices.includes(activeCut.sheetIndex)
             ? activeCut
@@ -409,6 +455,7 @@
         <SheetView
           {sheet}
           {stock}
+          {board}
           {index}
           {displayIndex}
           count={indices.length}
@@ -423,7 +470,7 @@
           width={svgMargins +
             Math.max(
               minBoardWidth,
-              (fitBoardWidth * currentZoom * stock.length) / widest,
+              (fitBoardWidth * currentZoom * board.width) / widest,
             )}
           {textScale}
           format={format.number}
@@ -532,6 +579,12 @@
     background: var(--bp-fill);
     outline: 1px dashed var(--bp-ink-soft);
     outline-offset: 4px;
+  }
+  @media (width >= 1024px) {
+    .viewport {
+      flex: none;
+      height: min(calc(100dvh - 11rem), 68dvh);
+    }
   }
   @media (width < 768px) {
     .viewport {

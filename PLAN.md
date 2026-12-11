@@ -310,3 +310,10 @@ Cada etapa termina con `pnpm check` en verde y un commit
   *Acepta*: pruebas de colocación de etiquetas y verificación con Playwright en
   1440 × 900 y 390 × 844, en ambos temas. Capturas en
   `docs/revision/legibilidad-*.png`. Pasan `pnpm check` y `pnpm build`.
+- [x] **Orientación del plano**. El botón «Girar plano» alterna entre automática,
+  horizontal y vertical. La preferencia se guarda en `corto:view`. El plano
+  adapta cotas, veta y cortes a la orientación elegida. El informe se imprime
+  en apaisado con los tableros horizontales.
+  *Acepta*: pruebas de ida y vuelta, cortes y cotas. Playwright verifica los tres
+  modos en 1440 × 900 y 390 × 844, con capturas en `docs/revision/girar-*.png`.
+  Pasan `pnpm check` y `pnpm build`.

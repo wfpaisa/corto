@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Cut } from "$lib/cuts";
+  import { cutDescription, type Cut } from "$lib/cuts";
   import { measurementFormat } from "$lib/dimensions";
   import type { Project } from "$lib/model";
   import type { Rect } from "$lib/solver/adapter";
@@ -88,7 +88,7 @@
                 {/if}
               </td>
               <td>{format.dimensions(cut.panel.w, cut.panel.h)}</td>
-              <td>{cut.axis} = {format.number(cut.at)}</td>
+              <td>{cutDescription(cut, format.number)}</td>
               <td>
                 {#each cut.result as part (part)}
                   {#if part.width > 0 && part.height > 0 && !sameArea(part, cut.offcut)}

@@ -11,14 +11,16 @@
   import type { Cut } from "$lib/cuts";
   import type { Panel, Stock } from "$lib/model";
   import type { PlacedPanel, Rect, SheetLayout } from "$lib/solver/adapter";
+  import { type boardView, viewCut, viewRect } from "$lib/viewTransform";
 
   let {
     sheet,
     stock,
+    board,
     panels,
-    cuts,
+    cuts: sourceCuts,
     showCuts,
-    activeCut,
+    activeCut: sourceCut,
     guiding = false,
     pastSheet = false,
     count = 1,
@@ -39,6 +41,7 @@
   }: {
     sheet: SheetLayout;
     stock: Stock;
+    board: ReturnType<typeof boardView>;
     panels: Map<string, { panel: Panel; color: number }>;
     cuts: Cut[];
     showCuts: boolean;
@@ -63,8 +66,21 @@
   } = $props();
 
   const id = $props.id();
-  const boardWidth = $derived(stock.length);
-  const boardHeight = $derived(stock.width);
+  const boardWidth = $derived(board.width);
+  const boardHeight = $derived(board.height);
+  const cuts = $derived(sourceCuts.map((cut) => viewCut(cut, board.transpose)));
+  const activeCut = $derived(sourceCut && viewCut(sourceCut, board.transpose));
+  const offcuts = $derived(
+    sheet.offcuts.map(
+      (rect) => [rect, viewRect(rect, board.transpose)] as const,
+    ),
+  );
+  const pieces = $derived(
+    sheet.panels.map(
+      (rect) => [rect, viewRect(rect, board.transpose)] as const,
+    ),
+  );
+  const geometry = $derived(new Map<Rect, Rect>([...offcuts, ...pieces]));
   const unit = $derived(
     boardWidth / (width - SHEET_PADDING_PX - SHEET_GUTTER_PX),
   );
@@ -102,11 +118,11 @@
 
   const placedLabels = $derived.by(() => {
     const byRect = new SvelteMap<Rect, ReturnType<typeof placeRectLabels>>();
-    for (const rect of [...sheet.offcuts, ...sheet.panels]) {
+    for (const [source, rect] of [...offcuts, ...pieces]) {
       const panel =
-        "panelId" in rect ? panels.get(rect.panelId)?.panel : undefined;
+        "panelId" in source ? panels.get(source.panelId)?.panel : undefined;
       byRect.set(
-        rect,
+        source,
         placeRectLabels(
           rect,
           {
@@ -141,15 +157,15 @@
   const inspected = $derived(
     guiding
       ? guideRect
-      : dimensions && revealed && placedLabels.has(revealed)
-        ? revealed
-        : dimensions && hovered && placedLabels.has(hovered)
-          ? hovered
-          : null,
+      : dimensions && (revealed || hovered)
+        ? (revealed && geometry.get(revealed)) ||
+          (hovered && geometry.get(hovered))
+        : null,
   );
   const callout = $derived.by(() => {
     if (!inspected) return null;
-    const text = formatDimensions(inspected.width, inspected.height);
+    const { width, height } = viewRect(inspected, board.transpose);
+    const text = formatDimensions(width, height);
     const size = measureText(text, 650);
     size.width += 10 * unit;
     size.height += 5 * unit;
@@ -255,7 +271,7 @@
 
   const completed = $derived.by(() => {
     if (!guiding) return [];
-    const leaves = [...sheet.panels, ...sheet.offcuts];
+    const leaves = [...geometry.values()];
     if (pastSheet) return leaves;
     if (!activeCut) return [];
     const produced = new Set(
@@ -265,7 +281,8 @@
   });
 
   function horizontalGrain(piece: PlacedPanel, panel: Panel) {
-    return (panel.grain === "length") !== piece.rotated;
+    const rotated = piece.rotated !== board.transpose;
+    return (panel.grain === "length") !== rotated;
   }
 </script>
 
@@ -353,7 +370,7 @@
         </pattern>
       {/each}
     </defs>
-    {#each sheet.offcuts as offcut (offcut)}
+    {#each offcuts as [offcut, rect] (offcut)}
       {@const name = `${offcut.waste ? "Desperdicio" : "Sobrante"} · ${formatDimensions(offcut.width, offcut.height)}`}
       {@const inspectable = select && !guiding && hasHiddenMeasures(offcut)}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (Los sobrantes con cotas ocultas tienen un botón para revelarlas.) -->
@@ -377,16 +394,16 @@
         <title>{name}</title>
         <rect
           class="offcut-hatch"
-          x={offcut.x}
-          y={offcut.y}
-          width={offcut.width}
-          height={offcut.height}
+          x={rect.x}
+          y={rect.y}
+          width={rect.width}
+          height={rect.height}
           fill={`url(#${id}-${offcut.waste ? "waste" : "offcut"})`}
         />
         {@render measures(offcut, true)}
       </g>
     {/each}
-    {#each sheet.panels as piece (piece)}
+    {#each pieces as [piece, rect] (piece)}
       {@const info = panels.get(piece.panelId)}
       {#if info}
         {@const panel = info.panel}
@@ -411,7 +428,7 @@
             role={select ? "button" : undefined}
             tabindex={select && !guiding ? 0 : undefined}
             aria-label={name}
-            transform={`translate(${piece.x} ${piece.y})`}
+            transform={`translate(${rect.x} ${rect.y})`}
             onpointerenter={(event) => {
               if (event.pointerType !== "touch") {
                 revealed = null;
@@ -445,15 +462,11 @@
             }}
           >
             <title>{name}</title>
-            <rect
-              class="piece-fill"
-              width={piece.width}
-              height={piece.height}
-            />
+            <rect class="piece-fill" width={rect.width} height={rect.height} />
             {#if grain && panel.grain !== "none"}
               <rect
-                width={piece.width}
-                height={piece.height}
+                width={rect.width}
+                height={rect.height}
                 fill={`url(#${id}-grain-${horizontalGrain(piece, panel)})`}
               />
             {/if}

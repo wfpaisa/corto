@@ -507,6 +507,10 @@
   }
 
   @media screen and (width >= 1024px) {
+    .drawing {
+      align-self: start;
+    }
+
     .floating-layer > :global(.progress-card) {
       position: fixed;
       inset: auto auto var(--sp-12) clamp(0.75rem, 2vw, 1.5rem);

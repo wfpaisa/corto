@@ -4,6 +4,7 @@
   import type { Project } from "$lib/model";
   import type { Layout } from "$lib/solver/adapter";
   import type { layoutStats } from "$lib/stats";
+  import { boardView } from "$lib/viewTransform";
   import SheetView from "../sheets/SheetView.svelte";
   import CutSequence from "./CutSequence.svelte";
   import Summary from "./Summary.svelte";
@@ -38,16 +39,14 @@
   {#each layout.sheets as sheet, index (index)}
     {@const board = stock.get(sheet.stockId)}
     {#if board}
+      {@const { length, width } = stats.sheets[index].boards[0]}
       <section class="print-board">
         <h1>{project.name}</h1>
         <SheetView
           {sheet}
           {index}
-          stock={{
-            ...board,
-            length: stats.sheets[index].boards[0].length,
-            width: stats.sheets[index].boards[0].width,
-          }}
+          stock={board}
+          board={boardView(length, width, "horizontal")}
           {panels}
           cuts={groups[index]}
           showCuts
