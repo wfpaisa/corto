@@ -73,9 +73,23 @@
   </dl>
   {#if value.edging.length}
     <h3>Longitud de canto</h3>
-    <dl>
-      {#each value.edging as { id, name, length } (id)}
-        {@render metric(name, format.number(length))}
+    <dl class="edging">
+      {#each value.edging as band (band.id)}
+        <div>
+          <dt>
+            <span class="swatch" style:background={band.color}></span>{band.name}
+          </dt>
+          <dd>
+            {format.number(band.total)}
+            <small
+              >{(band.total / project.settings.unitsPerMeter).toLocaleString(
+                "es",
+                { maximumFractionDigits: 2 },
+              )} m · {band.pieces}
+              {band.pieces === 1 ? "tramo" : "tramos"}</small
+            >
+          </dd>
+        </div>
       {/each}
     </dl>
   {/if}
@@ -184,6 +198,20 @@
   }
   h3 {
     padding: var(--sp-8) var(--sp-12) 0;
+  }
+  .edging small {
+    display: block;
+  }
+  .edging dt {
+    white-space: nowrap;
+  }
+  .swatch {
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    margin-right: var(--sp-6, 6px);
+    border-radius: 2px;
+    vertical-align: -1px;
   }
   .tabs {
     display: flex;

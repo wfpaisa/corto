@@ -15,6 +15,7 @@
   import Icon from "../Icon.svelte";
   import CanvasToolbar from "./CanvasToolbar.svelte";
   import SheetView from "./SheetView.svelte";
+  import { bandColors } from "$lib/edges";
 
   let {
     layout,
@@ -72,6 +73,9 @@
   const minZoom = $derived(minBoardWidth / fitBoardWidth);
   const currentZoom = $derived(Math.max(minZoom, zoom));
   const format = $derived(measurementFormat(settings));
+  const edgeColors = $derived(
+    project.options.edging ? bandColors(project.edgeBands) : undefined,
+  );
   const cutsBySheet = $derived.by(() => {
     const groups = layout?.sheets.map(() => [] as Cut[]) ?? [];
     for (const cut of cuts) groups[cut.sheetIndex].push(cut);
@@ -479,6 +483,7 @@
           {dimensions}
           labels={project.options.labels}
           grain={project.options.grain}
+          {edgeColors}
           {hovered}
           {selectedId}
           hover={(piece) => {

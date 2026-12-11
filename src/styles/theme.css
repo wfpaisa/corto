@@ -42,21 +42,22 @@
   --bp-halo: rgb(30 99 196 / 0.45);
   --bp-guide-shade: rgb(201 218 241 / 0.83);
 
-  --bp-tint-lightness: 0.66;
-  --bp-tint-chroma: 0.09;
-  --bp-tint-alpha: 0.16;
-  --bp-tint-0: 252;
-  --bp-tint-1: 215;
-  --bp-tint-2: 285;
-  --bp-tint-3: 170;
-  --bp-tint-4: 305;
-  --bp-tint-5: 152;
-  --bp-tint-6: 353;
-  --bp-tint-7: 195;
-  --bp-tint-8: 105;
-  --bp-tint-9: 235;
-  --bp-tint-10: 325;
-  --bp-tint-11: 135;
+  --bp-tint-lightness: 0.7;
+  --bp-tint-chroma: 0.12;
+  --bp-tint-alpha: 0.3;
+  --bp-piece: rgb(255 255 255 / 0.82);
+  --bp-tint-0: 60;
+  --bp-tint-1: 150;
+  --bp-tint-2: 320;
+  --bp-tint-3: 95;
+  --bp-tint-4: 200;
+  --bp-tint-5: 25;
+  --bp-tint-6: 280;
+  --bp-tint-7: 170;
+  --bp-tint-8: 350;
+  --bp-tint-9: 120;
+  --bp-tint-10: 230;
+  --bp-tint-11: 40;
   --bp-font: "JetBrains Mono", "Roboto Mono", ui-monospace, monospace;
 
   --spacing: 0.25rem;
@@ -122,16 +123,18 @@
     );
     --bp-fill: rgb(255 255 255 / 0.06);
     --bp-hatch: rgb(255 255 255 / 0.42);
-    --bp-grain: rgb(255 255 255 / 0.19);
+    --bp-grain: rgb(255 255 255 / 0.07);
     --bp-cut-h: #a9f4ff;
     --bp-cut-v: #ffdb85;
     --bp-highlight: #fff;
     --bp-halo: rgb(179 224 255 / 0.85);
     --bp-guide-shade: rgb(5 31 73 / 0.8);
 
-    --bp-tint-lightness: 0.88;
+    --bp-tint-lightness: 0.62;
     --bp-tint-chroma: 0.11;
-    --bp-tint-alpha: 0.19;
+    --bp-tint-alpha: 0.74;
+    /* Pieza sin color: azul marino casi opaco, tapa la cuadrícula. */
+    --bp-piece: rgb(9 45 104 / 0.86);
   }
 }
 

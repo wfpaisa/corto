@@ -1,3 +1,4 @@
+import { cuttingDimensions, edgeThickness, meetsCuttingPrecision } from "../edges";
 import type { Panel, Project, Stock } from "../model";
 
 export interface Rect {
@@ -69,6 +70,7 @@ interface Geometry {
 export interface SolverGroup {
   geometry: Geometry;
   panels: Panel[];
+  panelSizes: [number, number][];
   stock: Stock[];
   swappedStock: boolean[];
   minOffcut: number;
@@ -151,6 +153,7 @@ export function toSolverGroups(
       group = {
         geometry,
         panels: [],
+        panelSizes: [],
         stock: [],
         swappedStock: [],
         minOffcut: project.settings.minOffcut,
@@ -211,9 +214,16 @@ export function toSolverGroups(
     });
   }
 
+  const thickness = edgeThickness(project);
   for (const group of groups.values()) {
     group.instance.Items = group.panels.map((panel) => {
-      const [length, width] = dimensions(panel);
+      const size = cuttingDimensions(panel, project.settings.edgeDeduct, thickness);
+      if (project.settings.edgeDeduct && !meetsCuttingPrecision(size.length, size.width, geometry.factor)) {
+        const name = panel.label || `fila ${project.panels.indexOf(panel) + 1}`;
+        throw new Error(`El panel «${name}» queda sin longitud o anchura de corte al restar los cantos. Revisa los grosores y los decimales.`);
+      }
+      const [length, width] = dimensions({ ...panel, ...size });
+      group.panelSizes.push([length, width]);
       const rotations = group.stock.map((stock) =>
         grainRotation(panel, stock, grain) === null
           ? null
@@ -247,7 +257,7 @@ export function fromSolverSolution(group: SolverGroup, json?: string): Layout {
   const solution =
     json === undefined ? undefined : (JSON.parse(json) as JsonSolution);
   const remaining = group.panels.map((panel) => panel.qty);
-  const { factor, kerf, trim, scale } = group.geometry;
+  const { factor, kerf, trim } = group.geometry;
   const sheets = (solution?.CuttingPatterns ?? []).map(
     ({ Object: object, Root: root }) => {
       const stock = group.stock[object];
@@ -269,13 +279,14 @@ export function fromSolverSolution(group: SolverGroup, json?: string): Layout {
         if (node.Type === "Item") {
           const panel = group.panels[node.Item];
           const part = group.instance.Items[node.Item];
+          const [length, heightBeforeRotation] = group.panelSizes[node.Item];
           const required =
             part.Rotation === "Fixed" ||
             part.RotationByObject?.[object] != null;
           const rotated =
-            scale(panel.length) === scale(panel.width)
+            length === heightBeforeRotation
               ? required && panel.grain !== stock.grain
-              : rect.width !== scale(panel.length) / factor;
+              : rect.width !== length / factor;
           remaining[node.Item]--;
           const placed = { ...rect, panelId: panel.id, rotated };
           panels.push(placed);

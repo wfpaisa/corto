@@ -7,6 +7,7 @@
   import Input from "../ui/Input.svelte";
   import Modal from "../ui/Modal.svelte";
   import Select from "../ui/Select.svelte";
+  import Switch from "../ui/Switch.svelte";
 
   let { close }: { close: () => void } = $props();
   const id = $props.id();
@@ -25,6 +26,9 @@
   );
   let minOffcut = $state(String(current.minOffcut));
   let seconds = $state(String(current.timeLimitSec));
+  let edgeDeduct = $state(current.edgeDeduct);
+  let overhang = $state(String(current.edgeOverhang));
+  let perMeter = $state(String(current.unitsPerMeter));
   let trim = $state({
     top: String(current.trim.top),
     right: String(current.trim.right),
@@ -33,6 +37,8 @@
   });
   const min = $derived(readNumber(minOffcut));
   const time = $derived(readNumber(seconds));
+  const over = $derived(readNumber(overhang));
+  const meter = $derived(readNumber(perMeter));
   const sides = $derived({
     top: readNumber(trim.top),
     right: readNumber(trim.right),
@@ -42,7 +48,12 @@
   const nonnegative = (value: number) => Number.isFinite(value) && value >= 0;
   const validTime = $derived(Number.isFinite(time) && time > 0);
   const valid = $derived(
-    validTime && nonnegative(min) && Object.values(sides).every(nonnegative),
+    validTime &&
+      nonnegative(min) &&
+      nonnegative(over) &&
+      Number.isFinite(meter) &&
+      meter > 0 &&
+      Object.values(sides).every(nonnegative),
   );
 
   function save(event: SubmitEvent) {
@@ -56,6 +67,9 @@
       minOffcut: min,
       trim: { ...sides },
       timeLimitSec: time,
+      edgeDeduct,
+      edgeOverhang: over,
+      unitsPerMeter: meter,
     });
     close();
   }
@@ -161,6 +175,39 @@
         {/each}
       </div>
     </fieldset>
+
+    {@render label(
+      "deduct",
+      "Restar grosor del canto",
+      "Corta cada panel más pequeño según el grosor de sus cantos, para que la medida final con canto sea la de la tabla.",
+    )}
+    <div id={`${id}-deduct`}>
+      <Switch bind:checked={edgeDeduct} ariaLabel="Restar grosor del canto" />
+    </div>
+
+    {@render label(
+      "overhang",
+      "Sobrante de canto por extremo",
+      "Se suma dos veces por cada lado canteado al calcular la longitud de canto necesaria.",
+    )}
+    <Input
+      id={`${id}-overhang`}
+      inputmode="decimal"
+      bind:value={overhang}
+      aria-invalid={!nonnegative(over)}
+    />
+
+    {@render label(
+      "meter",
+      "Unidades por metro",
+      "Cuántas unidades del proyecto hay en un metro: 100 si trabajas en cm, 1000 si trabajas en mm.",
+    )}
+    <Input
+      id={`${id}-meter`}
+      inputmode="decimal"
+      bind:value={perMeter}
+      aria-invalid={!(Number.isFinite(meter) && meter > 0)}
+    />
 
     {@render label(
       "time",

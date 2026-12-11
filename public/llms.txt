@@ -34,6 +34,15 @@ clave, se usa el último valor. Usa estas claves en minúsculas:
   punto y coma. Usa nombre:grosor o solo nombre (grosor 0). El nombre debe
   contener texto y el grosor debe ser no negativo. Si codificas un signo
   dos puntos o un punto y coma en el nombre, escribe también el grosor.
+  Opcionalmente añade un tercer valor con el color, entero de 1 a 8
+  (nombre:grosor:color).
+- ce=1. Resta el grosor de los cantos a la medida de corte, para que la
+  medida final con canto sea la de la tabla. Superior e inferior restan a la
+  longitud; izquierdo y derecho, a la anchura. Por defecto: 0.
+- cs=2. Sobrante de canto por extremo; se suma dos veces por cada lado
+  canteado en la longitud de canto necesaria. Por defecto: 0.
+- um=100. Unidades del proyecto por metro: 100 si trabajas en cm, 1000 si
+  trabajas en mm. Se usa para mostrar los metros de canto. Por defecto: 100.
 
 En s y p separa las filas con punto y coma. Cada fila tiene la forma
 longitudxanchuraxcantidad. El lector también acepta X o × como separador.

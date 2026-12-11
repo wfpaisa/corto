@@ -1,5 +1,5 @@
 import type { Project } from "../model";
-import type { Layout } from "./adapter";
+import { cutLength, type Layout } from "./adapter";
 
 export interface SolverProgress {
   pct: number;
@@ -33,85 +33,168 @@ export interface SolverRun {
   cancel: () => void;
 }
 
+/** Orden lexicográfico: menos piezas sin colocar, menos área de tablero, menos longitud de corte. */
+export function layoutScore(project: Project, layout: Layout): number[] {
+  const area = new Map(
+    project.stock.map((sheet) => [sheet.id, sheet.length * sheet.width]),
+  );
+  return [
+    layout.unplaced.reduce((sum, { count }) => sum + count, 0),
+    layout.sheets.reduce((sum, sheet) => sum + (area.get(sheet.stockId) ?? 0), 0),
+    cutLength(layout),
+  ];
+}
+
+export function isBetter(a: number[], b: number[] | undefined): boolean {
+  if (!b) return true;
+  for (let i = 0; i < a.length; i++) {
+    if (Math.abs(a[i] - b[i]) > 1e-9) return a[i] < b[i];
+  }
+  return false;
+}
+
+/** Núcleos para búsquedas en paralelo con semillas distintas. */
+export function workerCount(): number {
+  const cores =
+    typeof navigator === "undefined" ? 1 : navigator.hardwareConcurrency || 1;
+  return Math.max(1, Math.min(4, cores - 1));
+}
+
+function snapshot(project: Project): Project {
+  // El estado reactivo de Svelte puede contener proxies que el worker no puede clonar.
+  return {
+    ...project,
+    panels: project.panels.map((panel) => ({
+      ...panel,
+      edges: { ...panel.edges },
+    })),
+    stock: project.stock.map((sheet) => ({ ...sheet })),
+    edgeBands: project.edgeBands.map((band) => ({ ...band })),
+    options: { ...project.options },
+    settings: { ...project.settings, trim: { ...project.settings.trim } },
+  };
+}
+
 export function solve(
   project: Project,
   options: SolverOptions = {},
 ): SolverRun {
-  const worker = new Worker(new URL("./worker.ts", import.meta.url), {
-    type: "module",
-  });
+  const count = workerCount();
+  const baseSeed =
+    options.randomSeed ?? Math.floor(Math.random() * 0x7fffffff);
+  const workers: Worker[] = [];
+  const running = new Set<number>();
+  const outcomes: SolverOutcome[] = [];
+  const errors: Error[] = [];
+  const pct: number[] = [];
   let best: Layout | undefined;
+  let bestScore: number[] | undefined;
+  let bestLength = 0;
+  let lastImprovement = performance.now();
   let finished = false;
+  let finish: (layout: Layout | undefined) => void = () => {};
+  let fail: (error: Error) => void = () => {};
 
   function close() {
     finished = true;
-    worker.terminate();
+    for (const worker of workers) worker.terminate();
   }
 
-  let finish: (layout: Layout | undefined) => void;
+  function settle(index: number) {
+    running.delete(index);
+    workers[index]?.terminate();
+    if (running.size || finished) return;
+    finished = true;
+    if (!best && errors.length) {
+      fail(errors[0]);
+      return;
+    }
+    const outcome: SolverOutcome = outcomes.includes("cancelled")
+      ? "cancelled"
+      : outcomes.includes("stopped")
+        ? "stopped"
+        : "completed";
+    finish(outcome === "cancelled" ? undefined : best);
+    options.onDone?.(outcome);
+  }
+
   const result = new Promise<Layout | undefined>((resolve, reject) => {
     finish = resolve;
+    fail = reject;
+  });
+
+  const input = snapshot(project);
+  for (let index = 0; index < count; index++) {
+    const worker = new Worker(new URL("./worker.ts", import.meta.url), {
+      type: "module",
+    });
+    workers.push(worker);
+    running.add(index);
+    pct[index] = 0;
     worker.onmessage = ({ data }: MessageEvent<SolverMessage>) => {
+      if (finished) return;
       switch (data.type) {
         case "progress":
+          pct[index] = data.pct;
           options.onProgress?.({
-            pct: data.pct,
-            sinceImprovementMs: data.sinceImprovementMs,
-            cutLength: data.cutLength,
+            pct: Math.min(...pct.filter((_, i) => running.has(i)), data.pct),
+            sinceImprovementMs: performance.now() - lastImprovement,
+            cutLength: bestLength,
           });
           break;
-        case "solution":
-          best = data.layout;
-          options.onSolution?.(data.layout);
+        case "solution": {
+          const score = layoutScore(input, data.layout);
+          if (isBetter(score, bestScore)) {
+            best = data.layout;
+            bestScore = score;
+            bestLength = score[2];
+            lastImprovement = performance.now();
+            options.onSolution?.(data.layout);
+          }
           break;
+        }
         case "done":
-          close();
-          resolve(data.outcome === "cancelled" ? undefined : best);
-          options.onDone?.(data.outcome);
+          outcomes[index] = data.outcome;
+          settle(index);
           break;
         case "error":
-          close();
-          reject(new Error(data.message));
+          errors.push(new Error(data.message));
+          settle(index);
           break;
       }
     };
     worker.onerror = (event) => {
-      close();
-      reject(new Error(event.message || "No se pudo ejecutar el solver."));
+      errors.push(
+        new Error(event.message || "No se pudo ejecutar el solver."),
+      );
+      settle(index);
     };
     worker.onmessageerror = () => {
-      close();
-      reject(new Error("No se pudo leer el resultado del solver."));
+      errors.push(new Error("No se pudo leer el resultado del solver."));
+      settle(index);
     };
     try {
-      // El estado reactivo de Svelte puede contener proxies que el worker no puede clonar.
-      const snapshot: Project = {
-        ...project,
-        panels: project.panels.map((panel) => ({
-          ...panel,
-          edges: { ...panel.edges },
-        })),
-        stock: project.stock.map((sheet) => ({ ...sheet })),
-        edgeBands: project.edgeBands.map((band) => ({ ...band })),
-        options: { ...project.options },
-        settings: { ...project.settings, trim: { ...project.settings.trim } },
-      };
       worker.postMessage({
         type: "start",
-        project: snapshot,
-        randomSeed: options.randomSeed,
+        project: input,
+        randomSeed: (baseSeed + index * 7919) % 0x7fffffff,
       } satisfies SolverCommand);
     } catch (error) {
       close();
       reject(error);
     }
-  });
+  }
+
+  function reject(error: unknown) {
+    fail(error instanceof Error ? error : new Error(String(error)));
+  }
 
   return {
     result,
     stop() {
-      if (!finished)
-        worker.postMessage({ type: "stop" } satisfies SolverCommand);
+      if (finished) return;
+      for (const index of running)
+        workers[index].postMessage({ type: "stop" } satisfies SolverCommand);
     },
     cancel() {
       if (finished) return;

@@ -29,6 +29,8 @@
   import FoldSection from "../FoldSection.svelte";
   import Icon from "../Icon.svelte";
   import EdgeModal from "../modals/EdgeModal.svelte";
+  import EdgePreview from "../EdgePreview.svelte";
+  import { bandColors, edgeSummary } from "$lib/edges";
   import RowMenu, { type RowAction } from "./RowMenu.svelte";
   import TableMenu from "./TableMenu.svelte";
 
@@ -82,6 +84,13 @@
   const options = $derived(store.project.options);
   const showEdges = $derived(table === "panels" && options.edging);
   const rowButtons = $derived(3 + Number(showEdges) + Number(options.grain));
+  const edgeColors = $derived(bandColors(store.project.edgeBands));
+  const edgePosition = $derived.by(() => {
+    const index = store.project.panels.findIndex(({ id }) => id === edgeId);
+    return index < 0
+      ? undefined
+      : { index, count: store.project.panels.length };
+  });
   const edgePanel = $derived(
     edgeId ? store.project.panels.find(({ id }) => id === edgeId) : undefined,
   );
@@ -418,16 +427,34 @@
     edgeTrigger = undefined;
   }
 
-  function saveEdges(edges: Panel["edges"], added: EdgeBand[]) {
+  function saveEdges(
+    edges: Panel["edges"],
+    added: EdgeBand[],
+    step?: -1 | 1,
+  ) {
     const panel = edgePanel;
     if (!locked && panel) {
-      store.replaceRows(
-        "panels",
-        store.project.panels.map((row) =>
-          row.id === panel.id ? { ...row, edges } : row,
-        ),
-        [...store.project.edgeBands, ...added],
-      );
+      const changed =
+        added.length ||
+        (Object.keys(edges) as (keyof Panel["edges"])[]).some(
+          (side) => edges[side] !== panel.edges[side],
+        );
+      if (changed)
+        store.replaceRows(
+          "panels",
+          store.project.panels.map((row) =>
+            row.id === panel.id ? { ...row, edges } : row,
+          ),
+          [...store.project.edgeBands, ...added],
+        );
+      if (step) {
+        const list = store.project.panels;
+        const next = list[list.findIndex(({ id }) => id === panel.id) + step];
+        if (next) {
+          edgeId = next.id;
+          return;
+        }
+      }
     }
     closeEdges();
   }
@@ -587,20 +614,20 @@
                     <button
                       type="button"
                       class="grid-button"
-                      title="Editar canteado"
-                      aria-label={`Editar canteado de la fila ${index + 1}`}
+                      title={`Canteado · ${edgeSummary(row as Panel, store.project.edgeBands)}`}
+                      aria-label={`Editar canteado de la fila ${index + 1}. ${edgeSummary(row as Panel, store.project.edgeBands)}`}
                       onclick={(event) => {
                         edgeTrigger = event.currentTarget;
                         edgeId = row.id;
                       }}
                     >
-                      <span
-                        class="edge-mark"
-                        class:edge-top={edges.top}
-                        class:edge-left={edges.left}
-                        class:edge-bottom={edges.bottom}
-                        class:edge-right={edges.right}
-                      ></span>
+                      <EdgePreview
+                        length={row.length}
+                        width={row.width}
+                        {edges}
+                        colors={edgeColors}
+                        size={14}
+                      />
                     </button>
                   {/if}
                   {#if options.grain}
@@ -691,6 +718,7 @@
     <EdgeModal
       panel={edgePanel}
       bands={store.project.edgeBands}
+      position={edgePosition}
       close={closeEdges}
       save={saveEdges}
     />
@@ -813,25 +841,12 @@
   .drop-target td {
     box-shadow: inset 0 2px var(--accent);
   }
-  .edge-mark,
   .grain-mark {
     display: block;
     width: 14px;
     height: 14px;
     border: 1px solid currentColor;
     border-radius: 2px;
-  }
-  .edge-top {
-    border-top: 3px solid var(--accent);
-  }
-  .edge-left {
-    border-left: 3px solid var(--accent);
-  }
-  .edge-bottom {
-    border-bottom: 3px solid var(--accent);
-  }
-  .edge-right {
-    border-right: 3px solid var(--accent);
   }
   .grain-mark[data-grain="length"] {
     background: linear-gradient(

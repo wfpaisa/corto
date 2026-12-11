@@ -18,10 +18,22 @@ export interface Panel extends Stock {
   edges: { top: EdgeId; left: EdgeId; bottom: EdgeId; right: EdgeId };
 }
 
+export const edgePalette = [
+  ["#b94624", "#ff9e78"],
+  ["#087568", "#59dfc1"],
+  ["#7645aa", "#c8a5ff"],
+  ["#926000", "#f4cc59"],
+  ["#1768a0", "#75c4ff"],
+  ["#a42c69", "#f897c9"],
+  ["#4b7219", "#b1db6d"],
+  ["#465c72", "#a9c9e9"],
+] as const;
+
 export interface EdgeBand {
   id: string;
   name: string;
   thickness: number;
+  color?: number;
 }
 
 export interface Project {
@@ -45,6 +57,9 @@ export interface Project {
     minOffcut: number;
     trim: { top: number; right: number; bottom: number; left: number };
     timeLimitSec: number;
+    edgeDeduct: boolean;
+    edgeOverhang: number;
+    unitsPerMeter: number;
   };
 }
 
@@ -79,6 +94,9 @@ export function createProject(): Project {
       minOffcut: 0,
       trim: { top: 0, right: 0, bottom: 0, left: 0 },
       timeLimitSec: 8,
+      edgeDeduct: false,
+      edgeOverhang: 0,
+      unitsPerMeter: 100,
     },
   };
 }
@@ -204,10 +222,13 @@ export function normalizeProject(value: unknown): Project {
 
   const bands = list(source.edgeBands);
   const bandId = ids(bands);
-  project.edgeBands = bands.map((band) => ({
+  project.edgeBands = bands.map((band, index) => ({
     id: bandId(band.id),
     name: string(band.name),
     thickness: nonnegative(band.thickness),
+    color: Number.isInteger(band.color) && Number(band.color) >= 0 && Number(band.color) < edgePalette.length
+      ? Number(band.color)
+      : index % edgePalette.length,
   }));
   const bandIds = new Set(project.edgeBands.map(({ id }) => id));
   const edgeId = (id: unknown) =>
@@ -259,6 +280,9 @@ export function normalizeProject(value: unknown): Project {
       left: nonnegative(trim?.left),
     },
     timeLimitSec: timeLimitSec || project.settings.timeLimitSec,
+    edgeDeduct: boolean(settings?.edgeDeduct, false),
+    edgeOverhang: nonnegative(settings?.edgeOverhang),
+    unitsPerMeter: nonnegative(settings?.unitsPerMeter) || project.settings.unitsPerMeter,
   };
   return project;
 }

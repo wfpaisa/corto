@@ -1,3 +1,4 @@
+import { cuttingDimensions, edgeThickness } from "../edges";
 import type { Project } from "../model";
 import { activeRows, geometryFor, grainRotation } from "./adapter";
 import type { Layout, Rect } from "./adapter";
@@ -17,6 +18,7 @@ export function validate(
   const demand = new Map([...panels].map(([id, panel]) => [id, panel.qty]));
   const supply = new Map([...stock].map(([id, sheet]) => [id, sheet.qty]));
   const gap = kerf / factor;
+  const thickness = edgeThickness(project);
 
   for (const [index, sheet] of layout.sheets.entries()) {
     const board = stock.get(sheet.stockId);
@@ -52,8 +54,13 @@ export function validate(
       if (required !== null && required !== panel.rotated) {
         errors.push(`${name}: la pieza ${original.id} no respeta la veta.`);
       }
-      const length = scale(original.length) / factor;
-      const width = scale(original.width) / factor;
+      const size = cuttingDimensions(original, project.settings.edgeDeduct, thickness);
+      if (size.length <= 0 || size.width <= 0) {
+        errors.push(`${name}: la pieza ${original.id} queda sin longitud o anchura de corte.`);
+        continue;
+      }
+      const length = scale(size.length) / factor;
+      const width = scale(size.width) / factor;
       if (
         Math.abs(panel.width - (panel.rotated ? width : length)) > epsilon ||
         Math.abs(panel.height - (panel.rotated ? length : width)) > epsilon

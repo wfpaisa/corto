@@ -26,8 +26,8 @@ function completeProject(): Project {
     trim: { top: 1, right: 2.5, bottom: 3, left: 4 },
   };
   project.edgeBands = [
-    { id: "pvc", name: "PVC blanco: satinado", thickness: 1 },
-    { id: "abs", name: "ABS; roble", thickness: 0.4 },
+    { id: "pvc", name: "PVC blanco: satinado", thickness: 1, color: 0 },
+    { id: "abs", name: "ABS; roble", thickness: 0.4, color: 1 },
   ];
   project.stock = [
     {

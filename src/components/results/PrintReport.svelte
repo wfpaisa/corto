@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { bandColors } from "$lib/edges";
   import { sheetCuts } from "$lib/cuts";
   import { measurementFormat } from "$lib/dimensions";
   import type { Project } from "$lib/model";
@@ -55,6 +56,9 @@
           colors
           labels={project.options.labels}
           grain={project.options.grain}
+          edgeColors={project.options.edging
+            ? bandColors(project.edgeBands)
+            : undefined}
           format={format.number}
           formatDimensions={format.dimensions}
         />

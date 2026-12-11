@@ -68,6 +68,9 @@ function project(panels: Panel[], stock: Stock[]): Project {
       minOffcut: 1,
       trim: { left: 0, right: 0, top: 0, bottom: 0 },
       timeLimitSec: 8,
+      edgeDeduct: false,
+      edgeOverhang: 0,
+      unitsPerMeter: 100,
     },
   };
 }

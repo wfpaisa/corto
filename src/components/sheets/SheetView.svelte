@@ -12,6 +12,7 @@
   import type { Panel, Stock } from "$lib/model";
   import type { PlacedPanel, Rect, SheetLayout } from "$lib/solver/adapter";
   import { type boardView, viewCut, viewRect } from "$lib/viewTransform";
+  import { edgeSides, viewSides } from "$lib/edges";
 
   let {
     sheet,
@@ -34,6 +35,7 @@
     dimensions,
     labels,
     grain,
+    edgeColors,
     hovered = null,
     selectedId,
     hover,
@@ -59,6 +61,7 @@
     dimensions: boolean;
     labels: boolean;
     grain: boolean;
+    edgeColors?: ReadonlyMap<string, string>;
     hovered?: PlacedPanel | null;
     selectedId?: string;
     hover?: (panel: PlacedPanel | null) => void;
@@ -470,6 +473,27 @@
                 fill={`url(#${id}-grain-${horizontalGrain(piece, panel)})`}
               />
             {/if}
+            {#if edgeColors}
+              {@const map = viewSides(
+                piece.rotated === board.transpose,
+              )}
+              {@const inset = unit * 2}
+              {#each edgeSides as { key } (key)}
+                {@const band = panel.edges[key]}
+                {@const color = band && edgeColors.get(band)}
+                {#if color}
+                  {@const side = map[key]}
+                  <line
+                    class="edge-band"
+                    stroke={color}
+                    x1={side === "right" ? rect.width - inset : inset}
+                    x2={side === "left" ? inset : rect.width - inset}
+                    y1={side === "bottom" ? rect.height - inset : inset}
+                    y2={side === "top" ? inset : rect.height - inset}
+                  />
+                {/if}
+              {/each}
+            {/if}
           </g>
           {@render measures(piece)}
         </g>
@@ -583,7 +607,7 @@
     outline: none;
   }
   .piece-fill {
-    fill: var(--bp-fill);
+    fill: var(--bp-piece);
     stroke: var(--bp-ink);
     stroke-width: 0.85px;
   }
@@ -592,6 +616,12 @@
       var(--bp-tint-lightness) var(--bp-tint-chroma) var(--piece-tint) /
         var(--bp-tint-alpha)
     );
+  }
+  .edge-band {
+    vector-effect: non-scaling-stroke;
+    stroke-width: 3px;
+    stroke-linecap: butt;
+    pointer-events: none;
   }
   .highlight .piece-fill,
   .piece-hit:focus-visible .piece-fill {

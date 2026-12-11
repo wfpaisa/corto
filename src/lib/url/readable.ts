@@ -1,4 +1,6 @@
+import { edgeSides } from "../edges";
 import {
+  edgePalette,
   createProject,
   newId,
   readNumber,
@@ -7,8 +9,7 @@ import {
   type Project,
 } from "../model";
 
-const edgeSides = ["top", "left", "bottom", "right"] as const;
-const keys = new Set(["n", "k", "d", "t", "ms", "s", "p", "cb"]);
+const keys = new Set(["n", "k", "d", "t", "ms", "s", "p", "cb", "ce", "cs", "um"]);
 
 function fail(field: string, problem: string): never {
   throw new Error(`${field}: ${problem}`);
@@ -71,13 +72,14 @@ function parseBands(value: string): EdgeBand[] {
   return list
     ? list.split(";").map((band, index) => {
         const field = `Canto ${index + 1}`;
-        const [name, thickness = "0", ...extra] = band.split(":");
-        if (extra.length) fail(field, "Usa el formato nombre:grosor.");
+        const [name, thickness = "0", color, ...extra] = band.split(":");
+        if (extra.length) fail(field, "Usa el formato nombre:grosor:color.");
         const decoded = encoded ? name.trim() : decode(name.trim(), field);
         if (!decoded.trim()) fail(field, "Falta el nombre.");
         return {
           id: newId(),
           name: decoded,
+          color: color === undefined ? index % edgePalette.length : integer(decode(color, field), field, 1, edgePalette.length) - 1,
           thickness: measure(
             encoded ? thickness : decode(thickness, field),
             field,
@@ -141,7 +143,7 @@ function parseRows(value: string, type: "p" | "s", project: Project): void {
           const indices = text.split(",");
           if (indices.length !== 4)
             fail(field, "Indica cuatro índices de canto.");
-          edgeSides.forEach((side, i) => {
+          edgeSides.forEach(({ key: side }, i) => {
             const band = integer(
               indices[i],
               `${field}, canto`,
@@ -193,6 +195,12 @@ export function parseReadable(hash: string): Project {
   const d = params.get("d");
   const t = params.get("t");
   const ms = params.get("ms");
+  const ce = params.get("ce");
+  const cs = params.get("cs");
+  const um = params.get("um");
+  if (ce !== undefined) project.settings.edgeDeduct = integer(decode(ce, "Restar canto"), "Restar canto", 0, 1) === 1;
+  if (cs !== undefined) project.settings.edgeOverhang = measure(decode(cs, "Sobrante de canto"), "Sobrante de canto");
+  if (um !== undefined) project.settings.unitsPerMeter = measure(decode(um, "Unidades por metro"), "Unidades por metro", false);
   if (n !== undefined) project.name = decode(n, "Nombre");
   if (k !== undefined)
     project.options.kerf = measure(
@@ -230,6 +238,9 @@ export function toReadable(project: Project): string {
     `d=${settings.decimals}`,
     `t=${trim.every((side) => side === top) ? top : trim.join(",")}`,
   ];
+  if (settings.edgeDeduct) params.push("ce=1");
+  if (settings.edgeOverhang) params.push(`cs=${settings.edgeOverhang}`);
+  if (settings.unitsPerMeter !== createProject().settings.unitsPerMeter) params.push(`um=${settings.unitsPerMeter}`);
   if (settings.maxStages !== null) params.push(`ms=${settings.maxStages}`);
 
   const indices = new Map(
@@ -244,7 +255,7 @@ export function toReadable(project: Project): string {
       fields.push(`v=${row.grain === "length" ? "l" : "w"}`);
     if ("edges" in row) {
       const edges = edgeSides.map(
-        (side) => indices.get(row.edges[side] ?? "") ?? 0,
+        ({ key }) => indices.get(row.edges[key] ?? "") ?? 0,
       );
       if (options.edging || edges.some(Boolean))
         fields.push(`c=${edges.join(",")}`);
@@ -259,7 +270,9 @@ export function toReadable(project: Project): string {
     params.push(`p=${project.panels.map(serialize).join(";")}`);
   if (project.edgeBands.length) {
     params.push(
-      `cb=${project.edgeBands.map(({ name, thickness }) => `${encode(name)}:${thickness}`).join(";")}`,
+      `cb=${project.edgeBands.map(({ name, thickness, color }, index) =>
+        `${encode(name)}:${thickness}${color !== undefined && color !== index % edgePalette.length ? `:${color + 1}` : ""}`
+      ).join(";")}`,
     );
   }
   return `#${params.join("&")}`;
