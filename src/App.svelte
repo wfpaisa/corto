@@ -10,7 +10,6 @@
   import CutSequence from "./components/results/CutSequence.svelte";
   import AiModal from "./components/modals/AiModal.svelte";
   import LibraryModal from "./components/modals/LibraryModal.svelte";
-  import LinkModal from "./components/modals/LinkModal.svelte";
   import WelcomeModal from "./components/modals/WelcomeModal.svelte";
   import SettingsModal from "./components/modals/SettingsModal.svelte";
   import Button from "./components/ui/Button.svelte";
@@ -328,21 +327,7 @@
     request={libraryRequest}
   />{/if}
 {#if settingsOpen}<SettingsModal close={() => (settingsOpen = false)} />{/if}
-{#if projectSync.linkPrompt}
-  <LinkModal
-    project={projectSync.linkPrompt.project}
-    sheets={projectSync.linkPrompt.plan
-      ? store.result?.layout.sheets.length
-      : undefined}
-    firstVisit={!prefs.welcomed}
-    {calculate}
-    showPlan={() => (store.ui.view = "drawing")}
-    close={() => {
-      projectSync.closeLinkPrompt();
-      prefs.welcomed = true;
-    }}
-  />
-{:else if !prefs.welcomed}
+{#if !prefs.welcomed}
   <WelcomeModal close={() => (prefs.welcomed = true)} />
 {/if}
 

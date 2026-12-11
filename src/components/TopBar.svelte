@@ -121,6 +121,10 @@
       : "Copia el proyecto; calcula antes para incluir el plano",
   );
 
+  /** El botón confirma la copia unos segundos, además del aviso. */
+  let copied = $state(false);
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+
   /** Copia el proyecto tal como está; con el plano si está calculado y al día. */
   async function copyLink() {
     try {
@@ -134,7 +138,14 @@
       await navigator.clipboard.write([
         new ClipboardItem({ "text/plain": text }),
       ]);
-      notify(layout ? "Enlace copiado, con el plano" : "Enlace copiado");
+      notify(
+        layout
+          ? "Enlace copiado con el plano. Pégalo donde quieras compartirlo."
+          : "Enlace copiado. Pégalo donde quieras compartirlo.",
+      );
+      copied = true;
+      clearTimeout(copiedTimer);
+      copiedTimer = setTimeout(() => (copied = false), 2000);
     } catch {
       notify("No se pudo copiar el enlace.", true);
     }
@@ -298,9 +309,19 @@
           {@render fileItems(close)}
         {/snippet}
       </Dropdown>
-      <Button variant="ghost" tip={shareHint} onclick={() => void copyLink()}
-        >Copiar enlace</Button
+      <Button
+        variant="ghost"
+        class={copied ? "copied" : undefined}
+        tip={shareHint}
+        onclick={() => void copyLink()}
       >
+        {#if copied}
+          <Icon name="checkmark-square-02" size={16} />
+          Copiado
+        {:else}
+          Copiar enlace
+        {/if}
+      </Button>
       <Button variant="ghost" onclick={openAi}>IA</Button>
       <Button
         variant="ghost"
@@ -635,5 +656,8 @@
       padding-left: 0;
       border-left: 0;
     }
+  }
+  .desktop-actions :global(.copied) {
+    color: var(--success, var(--accent));
   }
 </style>

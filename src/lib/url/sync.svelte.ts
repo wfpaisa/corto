@@ -16,8 +16,6 @@ interface Notice {
 }
 
 let notice = $state.raw<Notice | null>(null);
-/** Proyecto recién abierto desde un enlace, para ofrecer calcular sus cortes. */
-let linkPrompt = $state.raw<{ project: Project; plan: boolean } | null>(null);
 let storage: Storage | undefined;
 let localProject: Project | undefined;
 let invalidLocalProject: Project | undefined;
@@ -44,12 +42,6 @@ export const projectSync = {
   },
   dismiss() {
     notice = null;
-  },
-  get linkPrompt() {
-    return linkPrompt;
-  },
-  closeLinkPrompt() {
-    linkPrompt = null;
   },
 };
 
@@ -116,18 +108,15 @@ function applyLink(
     else store.replaceProject(linked);
     store.setLayout(layout ?? null);
     notice = {
-      message: "Proyecto cargado desde el enlace",
+      message: layout
+        ? "Proyecto y plano cargados desde el enlace"
+        : "Proyecto cargado desde el enlace",
       undo() {
         store.replaceProject(previous);
         store.setLayout(previousLayout ?? null);
         notice = null;
-        linkPrompt = null;
       },
     };
-    linkPrompt =
-      layout || store.project.panels.some((panel) => panel.enabled)
-        ? { project: store.project, plan: !!layout }
-        : null;
   } else if (layout) {
     // Mismo proyecto: se muestra el plano que trae el enlace (también al recargar).
     store.setLayout(layout);

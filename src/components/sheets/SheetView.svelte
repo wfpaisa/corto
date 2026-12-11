@@ -337,7 +337,11 @@
         aria-label={`${count} tableros con este esquema`}>×{count}</span
       >{/if}
   </figcaption>
+  <!-- El clic no enfoca piezas ni sobrantes: algunos navegadores dibujan un
+       anillo grueso alrededor del elemento enfocado. El teclado sigue igual. -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
   <svg
+    onmousedown={(event) => event.preventDefault()}
     aria-label={`Plano del tablero ${displayIndex + 1}`}
     {width}
     height={boardHeightPx}
@@ -389,7 +393,9 @@
         aria-label={name}
         onfocus={inspectable ? () => (revealed = offcut) : undefined}
         onblur={inspectable ? () => (revealed = null) : undefined}
-        onclick={inspectable ? () => (revealed = offcut) : undefined}
+        onclick={inspectable
+          ? () => (revealed = revealed === offcut ? null : offcut)
+          : undefined}
         onkeydown={inspectable
           ? (event) => {
               if (event.key === "Enter" || event.key === " ") {
