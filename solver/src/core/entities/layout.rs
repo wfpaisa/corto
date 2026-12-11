@@ -213,7 +213,19 @@ impl<'a> Layout<'a> {
 
     fn calculate_cost(&self) -> Cost {
         debug_assert!(assertions::cached_sorted_empty_nodes_correct(&self.nodes.arena, &self.nodes.empty_nodes_by_area));
-        let material_cost = Cost::empty().add_material_cost(self.sheettype.value);
+        let mut material_cost = Cost::empty().add_material_cost(self.sheettype.value);
+        for node in self.nodes.arena.values().filter(|node| node.has_children()) {
+            let children = node.children(&self.nodes.arena)
+                .filter(|child| self.nodes.arena[*child].area() > 0)
+                .count();
+            let cuts = children.saturating_sub(1);
+            let length = match node.next_cut_orient() {
+                Orientation::Horizontal => node.width(),
+                Orientation::Vertical => node.height(),
+            };
+            material_cost.cuts += cuts;
+            material_cost.cut_length += cuts as u128 * length as u128;
+        }
         self.nodes.empty_nodes_by_area.iter()
             .map(|node_index| self.nodes.arena[*node_index].calculate_cost(self.leftover_valuation_power))
             .fold(material_cost, |acc, cost| acc + cost)

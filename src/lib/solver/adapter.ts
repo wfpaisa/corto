@@ -73,7 +73,11 @@ export interface SolverGroup {
   swappedStock: boolean[];
   minOffcut: number;
   instance: { Name: string; Items: JsonPart[]; Objects: JsonObject[] };
-  config: { maxStages: number | null; randomSeed?: number };
+  config: {
+    maxStages: number | null;
+    randomSeed?: number;
+    prioritizeCuts: boolean;
+  };
 }
 
 export function geometryFor(project: Project): Geometry {
@@ -151,7 +155,11 @@ export function toSolverGroups(
         swappedStock: [],
         minOffcut: project.settings.minOffcut,
         instance: { Name: project.name, Items: [], Objects: [] },
-        config: { maxStages, randomSeed },
+        config: {
+          maxStages,
+          randomSeed,
+          prioritizeCuts: project.settings.priority === "stages",
+        },
       };
       groups.set(material, group);
     }

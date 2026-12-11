@@ -11,15 +11,13 @@ pub mod session;
 
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
 mod wasm;
-/// Orders costs from best to worst: least excluded part area first, then highest leftover value.
-///
-/// Uses `total_cmp` so a non-finite leftover value can never abort a run (release builds use
-/// `panic = "abort"`, which would discard the best solution found so far).
-pub const COST_COMPARATOR: fn(&Cost, &Cost) -> Ordering = |a: &Cost, b: &Cost| {
-    match a.part_area_excluded.cmp(&b.part_area_excluded) {
-        Ordering::Equal => a.leftover_value.total_cmp(&b.leftover_value).reverse(),
-        other => other
-    }
+// Con igual cantidad de cortes, restar el disco a cada longitud no cambia el orden.
+pub const COST_COMPARATOR: fn(&Cost, &Cost) -> Ordering = |a, b| {
+    a.part_area_excluded.cmp(&b.part_area_excluded)
+        .then_with(|| a.material_cost.cmp(&b.material_cost))
+        .then_with(|| a.cuts.cmp(&b.cuts))
+        .then_with(|| a.cut_length.cmp(&b.cut_length))
+        .then_with(|| b.leftover_value.total_cmp(&a.leftover_value))
 };
 
 #[cfg(test)]

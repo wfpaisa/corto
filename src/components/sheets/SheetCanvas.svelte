@@ -514,16 +514,4 @@
       );
     }
   }
-  @media print {
-    .viewport {
-      overflow: visible;
-      max-height: none;
-      padding: 0;
-      background: white;
-    }
-    .sheets {
-      display: block;
-      width: auto;
-    }
-  }
 </style>

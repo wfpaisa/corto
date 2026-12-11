@@ -76,33 +76,73 @@ export async function initializeProject() {
   } while (initialHash);
 }
 
+function readLink(hash: string) {
+  return hash.startsWith("#z=") ? parseCompact(hash) : parseReadable(hash);
+}
+
+function applyLink(linked: Project, initial: boolean) {
+  const previous = store.project;
+  invalidLinkProject = undefined;
+  if (JSON.stringify(linked) !== JSON.stringify(previous)) {
+    storage?.setItem(
+      BACKUP_KEY,
+      (initial && previous === invalidLocalProject
+        ? storage.getItem(PROJECT_KEY)
+        : null) ?? JSON.stringify(previous),
+    );
+    if (initial) store.initialize(linked);
+    else store.replaceProject(linked);
+    notice = {
+      message: "Proyecto cargado desde el enlace",
+      undo() {
+        store.replaceProject(previous);
+        notice = null;
+      },
+    };
+  }
+}
+
+export async function openProjectLink(value: string) {
+  const input = value.trim();
+  let url: URL | undefined;
+  try {
+    url = new URL(input, location.href);
+  } catch {
+    // El mismo mensaje cubre las direcciones sin un fragmento de proyecto.
+  }
+  const hash = url?.hash;
+  if (
+    !url ||
+    !["http:", "https:"].includes(url.protocol) ||
+    !hash ||
+    !(input.startsWith("#") || /^https?:\/\//i.test(input)) ||
+    !hash
+      .slice(1)
+      .split("&")
+      .some((entry) => entry.includes("="))
+  ) {
+    throw new Error("Pega un enlace de Corto con los datos del proyecto.");
+  }
+  const current = ++request;
+  readingHash = true;
+  try {
+    const linked = await readLink(hash);
+    if (current !== request)
+      throw new Error("Se abrió otro enlace mientras se leía el proyecto.");
+    applyLink(linked, false);
+  } finally {
+    if (current === request) readingHash = false;
+  }
+}
+
 async function loadLink(hash: string, initial = false) {
   const current = ++request;
   readingHash = true;
   try {
-    const linked = hash.startsWith("#z=")
-      ? await parseCompact(hash)
-      : parseReadable(hash);
+    const value = readLink(hash);
+    const linked = value instanceof Promise ? await value : value;
     if (current !== request || location.hash !== hash) return;
-    const previous = store.project;
-    invalidLinkProject = undefined;
-    if (JSON.stringify(linked) !== JSON.stringify(previous)) {
-      storage?.setItem(
-        BACKUP_KEY,
-        (initial && previous === invalidLocalProject
-          ? storage.getItem(PROJECT_KEY)
-          : null) ?? JSON.stringify(previous),
-      );
-      if (initial) store.initialize(linked);
-      else store.replaceProject(linked);
-      notice = {
-        message: "Proyecto cargado desde el enlace",
-        undo() {
-          store.replaceProject(previous);
-          notice = null;
-        },
-      };
-    }
+    applyLink(linked, initial);
     managedHash = hash;
     urlProject = store.project;
   } catch (error) {

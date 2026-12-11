@@ -1,11 +1,13 @@
 <script lang="ts">
-  import { onDestroy, tick } from "svelte";
+  import { flushSync, onDestroy, tick } from "svelte";
   import type { Project } from "./lib/model";
   import { getCuts } from "./lib/cuts";
   import { orderDimensions } from "./lib/dimensions";
   import { layoutStats } from "./lib/stats";
+  import PrintReport from "./components/results/PrintReport.svelte";
   import Summary from "./components/results/Summary.svelte";
   import CutSequence from "./components/results/CutSequence.svelte";
+  import AiModal from "./components/modals/AiModal.svelte";
   import SettingsModal from "./components/modals/SettingsModal.svelte";
   import Button from "./components/ui/Button.svelte";
   import SheetCanvas from "./components/sheets/SheetCanvas.svelte";
@@ -66,6 +68,16 @@
     ],
   );
   let settingsOpen = $state(false);
+  let aiOpen = $state(false);
+  let printing = $state(false);
+
+  function beforePrint() {
+    flushSync(() => (printing = true));
+  }
+
+  function afterPrint() {
+    printing = false;
+  }
 
   function selectCut(index: number) {
     store.ui.guiding = false;
@@ -184,6 +196,8 @@
   }
 </script>
 
+<svelte:window onbeforeprint={beforePrint} onafterprint={afterPrint} />
+
 <TopBar
   {notify}
   {calculate}
@@ -191,7 +205,11 @@
   running={!!progress}
   {stopping}
   openSettings={() => (settingsOpen = true)}
+  openAi={() => (aiOpen = true)}
+  canPrint={!!result}
+  print={() => window.print()}
 />
+{#if aiOpen}<AiModal close={() => (aiOpen = false)} />{/if}
 {#if settingsOpen}<SettingsModal close={() => (settingsOpen = false)} />{/if}
 
 {#snippet staleNotice()}
@@ -204,11 +222,7 @@
   </div>
 {/snippet}
 
-<div
-  class="floating-layer"
-  class:above-guide={store.ui.guiding}
-  class:behind-modal={settingsOpen}
->
+<div class="floating-layer" class:above-guide={store.ui.guiding}>
   {#if projectSync.notice}
     <Toast
       {...projectSync.notice}
@@ -371,6 +385,10 @@
   {/each}
 </nav>
 
+{#if printing && result && stats}
+  <PrintReport {...result} {stats} />
+{/if}
+
 <style>
   .floating-layer {
     position: fixed;
@@ -380,10 +398,6 @@
     justify-items: center;
     gap: var(--sp-8);
     pointer-events: none;
-  }
-
-  .floating-layer.behind-modal {
-    z-index: 19;
   }
 
   .floating-layer.above-guide {
@@ -497,7 +511,12 @@
     }
   }
 
-  @media (768px <= width < 1024px) {
+  @media screen and (768px <= width < 1024px) {
+    .floating-layer:not(.above-guide) {
+      inset: calc(4rem + var(--sp-12)) var(--sp-12) auto;
+      justify-items: end;
+    }
+
     .workspace {
       grid-template-columns: minmax(17rem, 2fr) minmax(0, 3fr);
       grid-template-rows: 1fr auto;
@@ -534,36 +553,19 @@
     }
   }
 
-  @media print {
-    .floating-layer,
-    .mobile-nav {
-      display: none;
-    }
-    .workspace {
-      display: block;
-      padding: 0;
-    }
-    .workspace .drawing {
-      display: block;
-      border: 0;
-      overflow: visible;
-      background: white;
-    }
-    .workspace .list,
-    .workspace .results {
-      display: none;
-    }
-  }
-
   @media screen and (width < 768px) {
     .floating-layer {
       bottom: calc(3.5rem + var(--sp-12) + env(safe-area-inset-bottom));
+      left: max(var(--sp-12), env(safe-area-inset-left));
+      right: max(var(--sp-12), env(safe-area-inset-right));
     }
 
     .workspace {
       grid-template-columns: minmax(0, 1fr);
       min-height: calc(100dvh - 3.75rem);
       padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+      padding-left: max(0.75rem, env(safe-area-inset-left));
+      padding-right: max(0.75rem, env(safe-area-inset-right));
     }
 
     .workspace:where(:not([data-view="list"])) .list,
@@ -596,6 +598,8 @@
       gap: var(--sp-4);
       padding: var(--sp-4) var(--sp-8)
         calc(var(--sp-4) + env(safe-area-inset-bottom));
+      padding-left: max(var(--sp-8), env(safe-area-inset-left));
+      padding-right: max(var(--sp-8), env(safe-area-inset-right));
       border-top: 1px solid var(--border);
       background: var(--bg-level2);
     }

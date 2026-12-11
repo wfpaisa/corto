@@ -112,11 +112,11 @@ it("agrupa tableros usados y calcula áreas, cortes y cantidades por tablero y e
 it("suma los lados canteados por tipo y por copia colocada, aunque una pieza rote", () => {
   const { total, sheets } = layoutStats(project, layout);
   expect(total.edging).toEqual([
-    { id: "pvc", name: "PVC", meters: 2.1 },
-    { id: "abs", name: "ABS", meters: 2.4 },
+    { id: "pvc", name: "PVC", length: 210 },
+    { id: "abs", name: "ABS", length: 240 },
   ]);
   for (const sheet of sheets)
-    expect(sheet.edging.map(({ meters }) => meters)).toEqual([0.7, 0.8]);
+    expect(sheet.edging.map(({ length }) => length)).toEqual([70, 80]);
   expect(
     layoutStats(
       { ...project, options: { ...project.options, edging: false } },

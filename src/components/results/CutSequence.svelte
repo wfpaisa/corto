@@ -13,15 +13,18 @@
     selected,
     disabled,
     select,
+    print = false,
   }: {
     cuts: Cut[];
     sheetCount: number;
     settings: Project["settings"];
-    selected: Cut | undefined;
-    disabled: boolean;
-    select: (index: number) => void;
+    selected?: Cut;
+    disabled?: boolean;
+    select?: (index: number) => void;
+    print?: boolean;
   } = $props();
 
+  const titleId = $props.id();
   const format = $derived(measurementFormat(settings));
   const groups = $derived.by(() => {
     const groups = Array.from(
@@ -37,15 +40,20 @@
   }
 </script>
 
-<section aria-labelledby="cuts-title">
+<section aria-labelledby={titleId}>
   <header>
     <Icon name="scissor" size={18} />
-    <h2 id="cuts-title">Secuencia de cortes</h2>
+    <h2 id={titleId}>Secuencia de cortes</h2>
   </header>
-  <GuidedCut {cuts} {sheetCount} {settings} {disabled} />
+  {#if !print}<GuidedCut
+      {cuts}
+      {sheetCount}
+      {settings}
+      disabled={disabled ?? false}
+    />{/if}
 
   <div class="table-scroll">
-    <table aria-labelledby="cuts-title">
+    <table aria-labelledby={titleId}>
       <thead>
         <tr>
           <th scope="col">#</th>
@@ -60,18 +68,25 @@
             ><th scope="rowgroup" colspan="4">Tablero {sheetIndex + 1}</th></tr
           >
           {#each group as { cut, index } (cut.n)}
-            <tr class:active={cut === selected} onclick={() => select(index)}>
-              <td
-                ><button
-                  type="button"
-                  aria-label={`Resaltar corte ${cut.n} del tablero ${sheetIndex + 1}`}
-                  aria-pressed={cut === selected}
-                  onclick={(event) => {
-                    event.stopPropagation();
-                    select(index);
-                  }}>{cut.n}</button
-                ></td
-              >
+            <tr
+              class:active={cut === selected}
+              onclick={print ? undefined : () => select?.(index)}
+            >
+              <td>
+                {#if print}
+                  {cut.n}
+                {:else}
+                  <button
+                    type="button"
+                    aria-label={`Resaltar corte ${cut.n} del tablero ${sheetIndex + 1}`}
+                    aria-pressed={cut === selected}
+                    onclick={(event) => {
+                      event.stopPropagation();
+                      select?.(index);
+                    }}>{cut.n}</button
+                  >
+                {/if}
+              </td>
               <td>{format.dimensions(cut.panel.w, cut.panel.h)}</td>
               <td>{cut.axis} = {format.number(cut.at)}</td>
               <td>
@@ -184,7 +199,44 @@
     background: transparent;
     color: var(--accent-soft-text);
   }
-  @media (width < 768px) {
+  @media print {
+    section {
+      border: 0;
+    }
+    header {
+      padding: 0;
+      margin-block-end: 0.4rem;
+    }
+    header :global(i) {
+      display: none;
+    }
+    .table-scroll {
+      overflow: visible;
+      max-height: none;
+    }
+    thead {
+      position: static;
+    }
+    tr {
+      break-inside: avoid;
+    }
+    .board {
+      break-after: avoid;
+    }
+    th,
+    td {
+      padding: 1px 4px;
+    }
+    td span,
+    small {
+      display: inline;
+    }
+    td span + span::before,
+    td span + small::before {
+      content: " · ";
+    }
+  }
+  @media screen and (width < 768px) {
     button {
       min-height: 44px;
       min-width: 44px;

@@ -15,6 +15,7 @@ pub struct Config {
     pub history_length: usize,
     pub sheet_valuation_mode: SheetValuationMode,
     pub max_stages: Option<u8>,
+    pub prioritize_cuts: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -36,6 +37,7 @@ impl Default for Config {
             history_length: 500,
             sheet_valuation_mode: SheetValuationMode::Area,
             max_stages: None,
+            prioritize_cuts: false,
         }
     }
 }

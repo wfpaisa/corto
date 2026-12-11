@@ -291,10 +291,10 @@ Cada etapa termina con `pnpm check` en verde y un commit
   guiado, tarjeta de progreso con "Usar este esquema", modal de Ajustes.
   *Acepta*: los números del resumen cuadran con `stats.ts` (pruebas); la secuencia
   reproduce el plano corte por corte.
-- [ ] **Etapa 7 — IA y compartir**: `public/llms.txt`, `AiModal`, copiar links,
+- [x] **Etapa 7 — IA y compartir**: `public/llms.txt`, `AiModal`, copiar links,
   abrir link pegado.
   *Acepta*: un link escrito a mano siguiendo `llms.txt` carga el proyecto.
-- [ ] **Etapa 8 — Móvil, impresión y pulido**: pestañas móviles, modales a pantalla
+- [x] **Etapa 8 — Móvil, impresión y pulido**: pestañas móviles, modales a pantalla
   completa, pellizco, impresión/PDF, accesibilidad (foco visible, aria, contraste),
   README.
   *Acepta*: revisión en 390 px y 1440 px, claro y oscuro, sin desbordes; build final

@@ -14,7 +14,9 @@
     display: inline-flex;
     cursor: help;
     color: var(--text-muted);
-    transition: color 0.15s;
+    @media (prefers-reduced-motion: no-preference) {
+      transition: color 0.15s;
+    }
 
     &:hover {
       color: var(--text-primary);

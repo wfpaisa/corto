@@ -10,21 +10,21 @@
     cuts,
     showCuts,
     activeCut,
-    guiding,
-    pastSheet,
-    count,
-    displayIndex,
+    guiding = false,
+    pastSheet = false,
+    count = 1,
     index,
+    displayIndex = index,
     width,
-    zoom,
-    textScale,
+    zoom = 1,
+    textScale = 1,
     format,
     formatDimensions,
     colors,
     dimensions,
     labels,
     grain,
-    hovered,
+    hovered = null,
     selectedId,
     hover,
     select,
@@ -35,24 +35,24 @@
     cuts: Cut[];
     showCuts: boolean;
     activeCut?: Cut;
-    guiding: boolean;
-    pastSheet: boolean;
-    displayIndex: number;
-    count: number;
+    guiding?: boolean;
+    pastSheet?: boolean;
+    displayIndex?: number;
+    count?: number;
     index: number;
     width: number;
-    zoom: number;
-    textScale: number;
+    zoom?: number;
+    textScale?: number;
     format: (value: number) => string;
     formatDimensions: (length: number, width: number) => string;
     colors: boolean;
     dimensions: boolean;
     labels: boolean;
     grain: boolean;
-    hovered: PlacedPanel | null;
+    hovered?: PlacedPanel | null;
     selectedId?: string;
-    hover: (panel: PlacedPanel | null) => void;
-    select: (id: string) => void;
+    hover?: (panel: PlacedPanel | null) => void;
+    select?: (id: string) => void;
   } = $props();
 
   const id = $props.id();
@@ -154,7 +154,7 @@
     rect.height / (h.length * 0.65 + 0.6),
     rect.width / 2.4,
   )}
-  <g class="measures" class:offcut>
+  <g class="measures" class:offcut aria-hidden="true">
     {#if top >= unit * 4}
       <text x={rect.width / 2} y={top * 1.03} font-size={top}>{w}</text>
     {/if}
@@ -260,34 +260,44 @@
             ? `var(--piece-${info.color})`
             : "var(--sheet-neutral)"}
           transform={`translate(${piece.x} ${piece.y})`}
-          role="button"
-          tabindex={guiding ? -1 : 0}
-          aria-label={name}
-          onpointerenter={(event) => {
-            if (event.pointerType !== "touch") hover(piece);
-          }}
-          onpointerleave={() => hover(null)}
-          onclick={() => select(piece.panelId)}
-          onkeydown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              select(piece.panelId);
-            }
-          }}
         >
-          <title>{name}</title>
-          <rect class="piece-fill" width={piece.width} height={piece.height} />
-          {#if grain && panel.grain !== "none"}
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex (El plano interactivo asigna role="button" a las piezas.) -->
+          <g
+            class="piece-hit"
+            role={select ? "button" : undefined}
+            tabindex={select && !guiding ? 0 : undefined}
+            aria-label={name}
+            onpointerenter={(event) => {
+              if (event.pointerType !== "touch") hover?.(piece);
+            }}
+            onpointerleave={() => hover?.(null)}
+            onclick={select ? () => select?.(piece.panelId) : undefined}
+            onkeydown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                select?.(piece.panelId);
+              }
+            }}
+          >
+            <title>{name}</title>
             <rect
+              class="piece-fill"
               width={piece.width}
               height={piece.height}
-              fill={`url(#${id}-grain-${horizontalGrain(piece, panel)})`}
             />
-          {/if}
+            {#if grain && panel.grain !== "none"}
+              <rect
+                width={piece.width}
+                height={piece.height}
+                fill={`url(#${id}-grain-${horizontalGrain(piece, panel)})`}
+              />
+            {/if}
+          </g>
           {#if dimensions}{@render measures(piece)}{/if}
           {#if label && labelFont >= unit * 4}
             <text
               class="label"
+              aria-hidden="true"
               x={piece.width / 2}
               y={piece.height / 2}
               font-size={labelFont}
@@ -416,7 +426,7 @@
   .piece {
     cursor: pointer;
   }
-  .piece:focus {
+  .piece-hit:focus {
     outline: none;
   }
   .piece-fill {
@@ -425,7 +435,7 @@
     stroke-width: 0.6px;
   }
   .highlight .piece-fill,
-  .piece:focus-visible .piece-fill {
+  .piece-hit:focus-visible .piece-fill {
     fill: color-mix(in oklch, var(--piece-color) 65%, var(--accent) 35%);
     stroke: var(--accent);
     stroke-width: 2px;
@@ -448,15 +458,16 @@
   .offcut text {
     fill: var(--text-muted);
   }
-  .waste .offcut-hatch,
-  .waste .measures {
+  .waste .offcut-hatch {
     opacity: 0.4;
   }
   .label {
     font-weight: 650;
   }
   .ruler,
-  .cut {
+  .cut,
+  .measures,
+  .label {
     pointer-events: none;
   }
   .ruler path {
@@ -508,13 +519,10 @@
     .sheet {
       width: 100%;
     }
-    .sheet:not(:last-child) {
-      break-after: page;
-    }
     svg {
       width: 100%;
       height: auto;
-      max-height: 90vh;
+      max-height: 86vh;
       print-color-adjust: exact;
     }
   }

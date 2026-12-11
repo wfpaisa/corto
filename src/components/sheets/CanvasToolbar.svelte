@@ -66,6 +66,7 @@
       variant="ghost"
       class="btn-icon"
       tip="Reducir tamaño de texto"
+      aria-label="A− Reducir tamaño de texto"
       disabled={!hasLayout || textScale <= 0.6}
       onclick={() => (textScale = Math.max(0.6, textScale - 0.15))}
       ><span aria-hidden="true">A−</span></Button
@@ -74,6 +75,7 @@
       variant="ghost"
       class="btn-icon"
       tip="Aumentar tamaño de texto"
+      aria-label="A+ Aumentar tamaño de texto"
       disabled={!hasLayout || textScale >= 2}
       onclick={() => (textScale = Math.min(2, textScale + 0.15))}
       ><span aria-hidden="true">A+</span></Button
@@ -153,11 +155,6 @@
     .toolbar :global(.btn-icon) {
       width: 44px;
       min-height: 44px;
-    }
-  }
-  @media print {
-    .toolbar {
-      display: none;
     }
   }
 </style>

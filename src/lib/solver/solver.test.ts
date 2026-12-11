@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
+import { getCuts } from "../cuts";
 import type { Panel, Project, Stock } from "../model";
 import { cutLength, fromSolverSolution, toSolverGroups } from "./adapter";
 import type { Layout, SolverGroup } from "./adapter";
@@ -123,6 +124,46 @@ describe("solver WASM", () => {
     expect(layout.unplaced).toEqual([]);
     expect(validate(input, layout)).toEqual({ valid: true, errors: [] });
   });
+
+  it.each(["waste", "stages"] as const)(
+    "usa dos tableros con hasta 30 cortes en ocho segundos con prioridad %s",
+    (priority) => {
+      const input = project(
+        [
+          { ...piece("a", 30, 20, 4), grain: "length" },
+          piece("b", 10, 30, 3),
+          piece("c", 50, 80, 3),
+          piece("d", 40, 10, 10),
+        ],
+        [{ ...board("stock", 120, 140, 4), grain: "length" }],
+      );
+      input.options.grain = true;
+      input.settings.priority = priority;
+      const [group] = toSolverGroups(input, 42);
+      const start = performance.now();
+      using solver = open(group);
+      let best = fromSolverSolution(group);
+      while (performance.now() - start < 8_000) {
+        const progress = solver.step(
+          Math.min(20, 8_000 - (performance.now() - start)),
+        );
+        if (progress.improved) best = fromSolverSolution(group, solver.best());
+        if (
+          !best.unplaced.length &&
+          best.sheets.length === 2 &&
+          getCuts(best).length <= 30
+        )
+          break;
+        if (progress.done) break;
+      }
+      expect(performance.now() - start).toBeLessThan(8_000);
+      expect(best.unplaced).toEqual([]);
+      expect(best.sheets).toHaveLength(2);
+      expect(getCuts(best).length).toBeLessThanOrEqual(30);
+      expect(validate(input, best)).toEqual({ valid: true, errors: [] });
+    },
+    9_000,
+  );
 
   it("mantiene la veta fija aunque el giro permitiría colocar una pieza", () => {
     const input = project(

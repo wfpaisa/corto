@@ -1,13 +1,8 @@
-<script lang="ts" module>
-  const openModals: symbol[] = [];
-</script>
-
 <script lang="ts">
   import type { Snippet } from "svelte";
 
   import { cx } from "$lib/cx";
   import { surfaceIn, surfaceOut, veilIn, veilOut } from "$lib/motion";
-  import { portal } from "$lib/portal";
   import Icon from "../Icon.svelte";
 
   let {
@@ -42,37 +37,26 @@
     footer?: Snippet;
   } = $props();
 
-  let panel = $state<HTMLDivElement | null>(null);
+  let dialog = $state<HTMLDialogElement | null>(null);
 
   $effect(() => {
-    if (!open) return;
-    const me = Symbol();
-    openModals.push(me);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && openModals.at(-1) === me) onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      const at = openModals.indexOf(me);
-      if (at !== -1) openModals.splice(at, 1);
-    };
-  });
-
-  $effect(() => {
-    if (!open || !panel) return;
-    if (!panel.contains(document.activeElement)) panel.focus();
+    const element = dialog;
+    if (!open || !element) return;
+    element.showModal();
+    return () => element.close();
   });
 </script>
 
 {#if open}
-  <div
-    use:portal
+  <dialog
+    bind:this={dialog}
     {id}
-    role="dialog"
-    aria-modal="true"
     aria-label={title}
     class="dialog-modal"
+    oncancel={(event) => {
+      event.preventDefault();
+      onClose();
+    }}
   >
     <button
       type="button"
@@ -84,8 +68,6 @@
       out:veilOut|global
     ></button>
     <div
-      bind:this={panel}
-      tabindex="-1"
       in:surfaceIn|global
       out:surfaceOut|global
       class={cx(
@@ -124,7 +106,7 @@
         <div class="modal-foot">{@render footer()}</div>
       {/if}
     </div>
-  </div>
+  </dialog>
 {/if}
 
 <style>
@@ -134,15 +116,26 @@
     gap: var(--sp-8);
   }
 
-  .dialog-modal {
-    z-index: 20;
+  .dialog-modal[open] {
     position: fixed;
     inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    color: inherit;
+    background: transparent;
     display: grid;
 
     grid-template-columns: minmax(0, 1fr);
     place-items: center;
     padding: var(--sp-16);
+  }
+
+  .dialog-modal::backdrop {
+    background: transparent;
   }
 
   .modal-panel {
@@ -168,5 +161,22 @@
 
   .modal-head-copy {
     min-width: 0;
+  }
+  @media screen and (width < 768px) {
+    .dialog-modal[open] {
+      padding: 0;
+    }
+
+    .modal-panel {
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+      border: 0;
+      border-radius: 0;
+    }
   }
 </style>

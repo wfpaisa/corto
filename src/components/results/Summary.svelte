@@ -11,22 +11,21 @@
     settings,
     sheetIndex,
     selectSheet,
+    print = false,
   }: {
     stats: ReturnType<typeof layoutStats> | null;
     project: Project;
     settings: Project["settings"];
     sheetIndex: number;
-    selectSheet: (index: number) => void;
+    selectSheet?: (index: number) => void;
+    print?: boolean;
   } = $props();
 
+  const titleId = $props.id();
   const tabs = ["Total", "Tablero", "Ajustes"] as const;
   let tab = $state<(typeof tabs)[number]>("Total");
   const format = $derived(measurementFormat(settings));
-  const formatMeters = $derived(
-    new Intl.NumberFormat("es", {
-      maximumFractionDigits: settings.decimals + 2,
-    }).format,
-  );
+
   const activeStats = $derived(
     tab === "Total" ? stats?.total : stats?.sheets[sheetIndex],
   );
@@ -73,83 +72,91 @@
     {/if}
   </dl>
   {#if value.edging.length}
-    <h3>Metros de canto</h3>
+    <h3>Longitud de canto</h3>
     <dl>
-      {#each value.edging as { id, name, meters } (id)}
-        {@render metric(name, formatMeters(meters) + " m")}
+      {#each value.edging as { id, name, length } (id)}
+        {@render metric(name, format.number(length))}
       {/each}
     </dl>
   {/if}
 {/snippet}
 
-<section aria-labelledby="summary-title">
+<section aria-labelledby={titleId}>
   <header>
     <Icon name="chart-bar-line" size={18} />
-    <h2 id="summary-title">Resumen</h2>
+    <h2 id={titleId}>Resumen</h2>
   </header>
-  <div class="tabs" role="group" aria-label="Vistas del resumen">
-    {#each tabs as name (name)}
-      <button
-        type="button"
-        aria-pressed={tab === name}
-        onclick={() => (tab = name)}>{name}</button
-      >
-    {/each}
-  </div>
-
-  {#if tab === "Ajustes"}
-    <dl>
-      {@render metric("Grosor del disco", format.number(project.options.kerf))}
-      <div>
-        <dt>Saneado</dt>
-        <dd class="trim">
-          <span>Superior {format.number(project.settings.trim.top)}</span>
-          <span>Derecho {format.number(project.settings.trim.right)}</span>
-          <span>Inferior {format.number(project.settings.trim.bottom)}</span>
-          <span>Izquierdo {format.number(project.settings.trim.left)}</span>
-        </dd>
-      </div>
-      {@render metric(
-        "Prioridad",
-        project.settings.priority === "waste"
-          ? "Menor desperdicio"
-          : "Menos etapas de corte",
-      )}
-      {@render metric(
-        "Máximo de etapas",
-        project.settings.maxStages ??
-          (project.settings.priority === "stages"
-            ? "3 (automático)"
-            : "Sin límite"),
-      )}
-      {@render metric(
-        "Tiempo de cálculo",
-        format.number(project.settings.timeLimitSec) + " s",
-      )}
-    </dl>
+  {#if print}
+    {#if stats}{@render metrics(stats.total)}{/if}
   {:else}
-    {#if tab === "Tablero" && stats?.sheets.length}
-      <div class="sheet-select">
-        <Select
-          aria-label="Tablero del resumen"
-          value={String(sheetIndex)}
-          onchange={(event) => selectSheet(Number(event.currentTarget.value))}
+    <div class="tabs" role="group" aria-label="Vistas del resumen">
+      {#each tabs as name (name)}
+        <button
+          type="button"
+          aria-pressed={tab === name}
+          onclick={() => (tab = name)}>{name}</button
         >
-          {#each stats.sheets as sheet, index (index)}
-            <option value={String(index)}
-              >Tablero {index + 1} · {format.dimensions(
-                sheet.boards[0].length,
-                sheet.boards[0].width,
-              )}</option
-            >
-          {/each}
-        </Select>
-      </div>
-    {/if}
-    {#if activeStats}
-      {@render metrics(activeStats)}
+      {/each}
+    </div>
+
+    {#if tab === "Ajustes"}
+      <dl>
+        {@render metric(
+          "Grosor del disco",
+          format.number(project.options.kerf),
+        )}
+        <div>
+          <dt>Saneado</dt>
+          <dd class="trim">
+            <span>Superior {format.number(project.settings.trim.top)}</span>
+            <span>Derecho {format.number(project.settings.trim.right)}</span>
+            <span>Inferior {format.number(project.settings.trim.bottom)}</span>
+            <span>Izquierdo {format.number(project.settings.trim.left)}</span>
+          </dd>
+        </div>
+        {@render metric(
+          "Prioridad",
+          project.settings.priority === "waste"
+            ? "Menor desperdicio"
+            : "Menos etapas de corte",
+        )}
+        {@render metric(
+          "Máximo de etapas",
+          project.settings.maxStages ??
+            (project.settings.priority === "stages"
+              ? "3 (automático)"
+              : "Sin límite"),
+        )}
+        {@render metric(
+          "Tiempo de cálculo",
+          format.number(project.settings.timeLimitSec) + " s",
+        )}
+      </dl>
     {:else}
-      <p>{stats ? "No se usaron tableros" : "Sin resultados calculados"}</p>
+      {#if tab === "Tablero" && stats?.sheets.length}
+        <div class="sheet-select">
+          <Select
+            aria-label="Tablero del resumen"
+            value={String(sheetIndex)}
+            onchange={(event) =>
+              selectSheet?.(Number(event.currentTarget.value))}
+          >
+            {#each stats.sheets as sheet, index (index)}
+              <option value={String(index)}
+                >Tablero {index + 1} · {format.dimensions(
+                  sheet.boards[0].length,
+                  sheet.boards[0].width,
+                )}</option
+              >
+            {/each}
+          </Select>
+        </div>
+      {/if}
+      {#if activeStats}
+        {@render metrics(activeStats)}
+      {:else}
+        <p>{stats ? "No se usaron tableros" : "Sin resultados calculados"}</p>
+      {/if}
     {/if}
   {/if}
 </section>
@@ -240,7 +247,23 @@
   p {
     color: var(--text-secondary);
   }
-  @media (width < 768px) {
+  @media print {
+    section {
+      border: 0;
+    }
+    header,
+    dl,
+    h3 {
+      padding: 0;
+    }
+    header {
+      margin-block-end: 0.4rem;
+    }
+    header :global(i) {
+      display: none;
+    }
+  }
+  @media screen and (width < 768px) {
     .tabs button {
       min-height: 44px;
     }

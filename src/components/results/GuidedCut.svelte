@@ -48,7 +48,7 @@
       event.metaKey
     )
       return;
-    if (document.querySelector('[aria-modal="true"]')) return;
+    if (document.querySelector("dialog[open]")) return;
     if (event.key === "Escape") exit();
     else {
       if (
@@ -161,11 +161,6 @@
     }
     .intro :global(button) {
       min-height: 44px;
-    }
-  }
-  @media print {
-    .guided-controls {
-      display: none;
     }
   }
 </style>

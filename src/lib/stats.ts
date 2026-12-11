@@ -11,7 +11,7 @@ interface BoardGroup {
 interface EdgeTotal {
   id: string;
   name: string;
-  meters: number;
+  length: number;
 }
 
 interface Totals {
@@ -67,11 +67,10 @@ export function layoutStats(
   const rounded = (value: number) => Math.round(value * factor) / factor;
 
   function edgeTotals(edges: Map<string, number>): EdgeTotal[] {
-    // Las medidas del ejemplo del proyecto están en centímetros.
     return Array.from(edges, ([id, length]) => ({
       id,
       name: bands.get(id) || "Canto sin nombre",
-      meters: length / 100,
+      length,
     }));
   }
 

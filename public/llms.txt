@@ -1,0 +1,97 @@
+# Corto
+
+Corto calcula planos de corte de guillotina para tableros de madera. Tiene en
+cuenta el grosor del disco, el stock, la veta y el saneado. El cálculo y la
+apertura de proyectos se hacen en el navegador.
+
+URL base del proyecto: {BASE}
+
+## Modelo de datos
+
+Un proyecto tiene nombre, piezas, tableros en stock, cantos, opciones y ajustes.
+Cada fila de piezas o tableros contiene longitud, anchura y cantidad. Puede
+tener material, etiqueta, dirección de la veta y un estado habilitado o
+deshabilitado. Una pieza puede tener un canto distinto en cada lado. Cada
+canto tiene nombre y grosor. Entre los ajustes están los decimales, el máximo
+de etapas y el saneado. El enlace legible representa los campos de abajo.
+Corto aplica los valores por defecto a los demás ajustes.
+
+## Formato de enlace legible
+
+Añade un fragmento a la URL base: {BASE}#clave=valor&clave=valor
+El orden de los parámetros es libre. Todos son opcionales. Si repites una
+clave, se usa el último valor. Usa estas claves en minúsculas:
+
+- n=Nombre%20del%20proyecto. Por defecto: Proyecto sin título.
+- k=0.3. Grosor del disco, número no negativo. Por defecto: 0.3.
+- d=1. Decimales de cálculo, entero de 0 a 3. Por defecto: 1.
+- t=1 o t=1,2,1,2. Saneado no negativo. Un valor aplica a los cuatro lados.
+  Cuatro valores van en el orden arriba,derecha,abajo,izquierda. Por defecto: 0.
+- ms=3. Máximo de etapas de corte, entero de 1 a 255. Omítelo para no fijar límite.
+- s=244x183x5. Tableros en stock.
+- p=60x40x2. Piezas que se van a cortar.
+- cb=PVC%20blanco:1;ABS%20roble:0. Catálogo de cantos. Separa los cantos con
+  punto y coma. Usa nombre:grosor o solo nombre (grosor 0). El nombre debe
+  contener texto y el grosor debe ser no negativo. Si codificas un signo
+  dos puntos o un punto y coma en el nombre, escribe también el grosor.
+
+En s y p separa las filas con punto y coma. Cada fila tiene la forma
+longitudxanchuraxcantidad. El lector también acepta X o × como separador.
+La longitud y la anchura deben ser mayores que cero. La cantidad es un entero
+de 1 a 4294967295. Después de la cantidad puedes añadir estos modificadores,
+cada uno precedido por ~:
+
+- ~m=Material. Activa materiales. Corto cruza piezas y tableros por nombre de
+  material exacto, incluidas mayúsculas y acentos. Un valor vacío equivale a
+  una fila sin material.
+- ~e=Etiqueta. Activa etiquetas.
+- ~v=l o ~v=w. Activa veta. l significa a lo largo y w a lo ancho.
+  Sin modificador, la fila queda sin veta. Cuando tanto la pieza como el
+  tablero tienen veta, Corto alinea sus ejes en el plano. Gira la pieza
+  90° cuando la veta de la pieza y la del tablero usan ejes distintos. Si
+  alguna fila queda sin veta,
+  puede girar libremente.
+- ~c=1,1,0,0. Activa canteado. Solo se admite en piezas. Escribe cuatro índices
+  en el orden superior,izquierdo,inferior,derecho. Los cantos se numeran desde
+  1 según el orden en cb. 0 significa sin canto.
+- ~off. Deshabilita la fila. El cálculo la ignora.
+
+Las unidades son libres. Usa la misma unidad para dimensiones, disco, grosor
+de canto y saneado. El lector acepta punto o coma decimal. Usa punto en los
+enlaces para distinguir los decimales de las comas que separan los lados.
+El lector también acepta cuatro decimales con coma en t si separas los lados
+con coma y espacio. Indica en d la precisión que requiere el proyecto.
+
+Codifica cada texto con encodeURIComponent y reemplaza ~ por %7E. Por ejemplo,
+un espacio se escribe %20, é se escribe %C3%A9 y + se escribe %2B. Deja sin
+codificar los separadores del formato: #, &, =, ~, x, ;, : y ,. El lector
+también admite listas completas codificadas como alternativa cuando no
+quedan separadores de lista literales (en s/p usa %3B o %3D, y en cb usa
+%3B o %3A). Para generar enlaces, codifica solo los textos.
+
+## Ejemplos de proyectos
+
+1. Estantería sencilla. Un tablero de 244×122, dos laterales y cuatro repisas.
+{BASE}#n=Estanter%C3%ADa&k=0.3&d=1&s=244x122x1&p=180x30x2~e=Lateral;60x30x4~e=Repisa
+
+2. Cocina. Puertas de roble con veta a lo largo y cuerpos de MDF sin veta.
+{BASE}#n=Cocina&k=0.3&d=1&ms=3&s=244x122x2~m=Roble%20claro~v=l;244x183x2~m=MDF&p=72x45x4~m=Roble%20claro~e=Puerta~v=l;70x55x4~m=MDF~e=Costado;60x55x2~m=MDF~e=Base
+
+3. Mueble. Cantos de PVC y ABS, y saneado de 1 arriba y abajo y de 0.5 a los lados.
+{BASE}#n=Mueble%20de%20ba%C3%B1o&k=0.3&d=1&t=1,0.5,1,0.5&s=244x122x1&p=80x55x2~e=Costado~c=1,0,1,0;60x40x2~e=Puerta~c=2,2,2,2;20x40x1~e=Reserva~off&cb=PVC%20blanco:0.1;ABS%20roble:0.2
+
+## Instrucciones para la IA
+
+Usa las medidas y cantidades del usuario y construye el fragmento legible
+siguiendo estas reglas. Usa la URL base indicada arriba. Procura que el
+enlace completo tenga unos 6000 caracteres como máximo. Agrupa piezas
+idénticas en una sola fila con su cantidad total. Devuelve solo el enlace,
+en una línea, sin comillas, sin bloque de código y sin explicaciones.
+
+## English summary
+
+Corto is a browser-based guillotine cutting optimizer. Build a readable URL
+fragment using n (name), k (kerf), d (decimal precision), t (edge trim),
+ms (maximum stages), s (stock), p (parts) and cb (edge bands). Use consistent
+units and percent-encode text. See the grammar and examples above. Keep the
+URL under about 6000 characters and return only the link.

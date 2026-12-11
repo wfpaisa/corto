@@ -83,6 +83,7 @@ impl<'a> Search<'a> {
             || self.min_sheet_value.is_none()
             || self.best_complete.as_ref().is_some_and(|solution| {
                 solution.cost().material_cost <= self.min_sheet_value.unwrap_or(0)
+                    && solution.cost().cuts == 0
             })
     }
 
@@ -106,7 +107,11 @@ impl<'a> Search<'a> {
             || self.problem.cost().material_cost,
             |solution| solution.cost().material_cost,
         );
-        let mat_limit_budget = self.ruin(self.mat_limit as i128 - 1 - material_cost as i128);
+        // Alterna entre intentar ahorrar un tablero y mejorar el esquema con los mismos tableros.
+        let reduction =
+            self.iterations % 8 == 0 && self.mat_limit > self.min_sheet_value.unwrap_or(0);
+        let mat_limit_budget =
+            self.ruin(self.mat_limit as i128 - i128::from(reduction) - material_cost as i128);
         let history_cost = self.history.front().unwrap();
         let max_part_area_excluded =
             self.local_optimum
@@ -126,9 +131,13 @@ impl<'a> Search<'a> {
         );
 
         let cost = self.problem.cost();
-        let accepted = crate::COST_COMPARATOR(&cost, history_cost) != Ordering::Greater
-            || self.local_optimum.as_ref().is_some_and(|solution| {
-                crate::COST_COMPARATOR(&cost, solution.cost()) != Ordering::Greater
+        let improves_complete = cost.part_area_excluded == 0
+            && self.best_complete.as_ref()
+                .is_none_or(|best| crate::COST_COMPARATOR(&cost, best.cost()) == Ordering::Less);
+        let accepted = improves_complete
+            || self.compare_local(&cost, history_cost) != Ordering::Greater
+            || self.local_optimum.as_ref().is_none_or(|solution| {
+                self.compare_local(&cost, solution.cost()) != Ordering::Greater
             });
         if !accepted {
             self.problem
@@ -136,31 +145,19 @@ impl<'a> Search<'a> {
             return false;
         }
 
-        self.local_optimum = Some(
-            self.problem
-                .create_solution(self.local_optimum.take(), Some(cost.clone())),
-        );
-        self.history.pop_front();
-        let previous = self.history.back().unwrap_or(&self.empty_cost);
-        let next = if crate::COST_COMPARATOR(&cost, previous) == Ordering::Less {
-            cost.clone()
-        } else {
-            previous.clone()
-        };
-        self.history.resize(self.config.history_length, next);
-
+        self.update_local(cost.clone());
         let candidate = self.local_optimum.as_ref().unwrap();
-        if candidate.is_complete() {
-            self.mat_limit = cost.material_cost;
-            self.best_complete = self.local_optimum.take();
+        if improves_complete {
+            self.best_complete = Some(candidate.clone());
             self.best_incomplete = None;
-            self.history.clear();
-            self.history.push_back(self.empty_cost.clone());
+            if cost.material_cost < self.mat_limit {
+                self.mat_limit = cost.material_cost;
+                self.history.clear();
+                self.history.push_back(self.empty_cost.clone());
+            }
             true
         } else if self.best_complete.is_none()
-            && self
-                .best_incomplete
-                .as_ref()
+            && self.best_incomplete.as_ref()
                 .is_none_or(|best| crate::COST_COMPARATOR(&cost, best.cost()) == Ordering::Less)
         {
             self.best_incomplete = Some(candidate.clone());
@@ -168,6 +165,31 @@ impl<'a> Search<'a> {
         } else {
             false
         }
+    }
+
+    fn compare_local(&self, a: &Cost, b: &Cost) -> Ordering {
+        if self.config.prioritize_cuts {
+            crate::COST_COMPARATOR(a, b)
+        } else {
+            a.part_area_excluded.cmp(&b.part_area_excluded)
+                .then_with(|| b.leftover_value.total_cmp(&a.leftover_value))
+                .then_with(|| crate::COST_COMPARATOR(a, b))
+        }
+    }
+
+    fn update_local(&mut self, cost: Cost) {
+        self.local_optimum = Some(
+            self.problem
+                .create_solution(self.local_optimum.take(), Some(cost.clone())),
+        );
+        self.history.pop_front();
+        let previous = self.history.back().unwrap_or(&self.empty_cost);
+        let next = if self.compare_local(&cost, previous) == Ordering::Less {
+            cost.clone()
+        } else {
+            previous.clone()
+        };
+        self.history.resize(self.config.history_length, next);
     }
 
     fn ruin(&mut self, mut mat_limit_budget: i128) -> i128 {

@@ -2,7 +2,7 @@
   import { store } from "$lib/store.svelte";
   import { downloadProject, importProjectFile } from "$lib/persist";
   import { toCompact } from "$lib/url/compact";
-  import { toReadable } from "$lib/url/readable";
+  import { projectBase, readableLink } from "$lib/url/share";
   import { createTheme } from "$lib/theme.svelte";
   import Icon from "./Icon.svelte";
   import Button from "./ui/Button.svelte";
@@ -30,6 +30,9 @@
     running,
     stopping,
     openSettings,
+    openAi,
+    print,
+    canPrint,
   }: {
     notify: (message: string, error?: boolean) => void;
     calculate: () => void;
@@ -37,6 +40,9 @@
     running: boolean;
     stopping: boolean;
     openSettings: () => void;
+    openAi: () => void;
+    print: () => void;
+    canPrint: boolean;
   } = $props();
   let fileInput = $state<HTMLInputElement>();
 
@@ -58,30 +64,33 @@
   }
 
   async function copyLink(readable: boolean) {
-    if (
-      readable &&
-      [...store.project.panels, ...store.project.stock].some(
-        (row) => row.cellText,
-      )
-    ) {
-      notify(
-        "Corrige las celdas marcadas antes de copiar el enlace legible.",
-        true,
-      );
-      return;
+    let link: string | undefined;
+    if (readable) {
+      try {
+        link = readableLink(store.project);
+      } catch (error) {
+        notify(
+          error instanceof Error
+            ? error.message
+            : "El proyecto contiene medidas inválidas.",
+          true,
+        );
+        return;
+      }
     }
     try {
-      // ClipboardItem mantiene el gesto del usuario durante la compresión asíncrona.
-      const hash = readable
-        ? toReadable(store.project)
-        : toCompact(store.project);
-      const base = location.href.split("#")[0];
-      const text = Promise.resolve(hash).then(
-        (value) => new Blob([base + value], { type: "text/plain" }),
-      );
-      await navigator.clipboard.write([
-        new ClipboardItem({ "text/plain": text }),
-      ]);
+      if (link) {
+        await navigator.clipboard.writeText(link);
+      } else {
+        // ClipboardItem conserva el gesto durante la compresión.
+        const base = projectBase();
+        const text = toCompact(store.project).then(
+          (hash) => new Blob([base + hash], { type: "text/plain" }),
+        );
+        await navigator.clipboard.write([
+          new ClipboardItem({ "text/plain": text }),
+        ]);
+      }
       notify("Enlace copiado");
     } catch {
       notify("No se pudo copiar el enlace.", true);
@@ -113,6 +122,14 @@
       close();
       void copyLink(true);
     }}>Copiar link legible</MenuItem
+  >
+  <MenuSeparator />
+  <MenuItem
+    disabled={!canPrint}
+    onclick={() => {
+      close();
+      print();
+    }}>Imprimir / PDF</MenuItem
   >
 {/snippet}
 
@@ -163,7 +180,7 @@
           {@render saveItems(close)}
         {/snippet}
       </Dropdown>
-      <Button variant="ghost" disabled>IA</Button>
+      <Button variant="ghost" onclick={openAi}>IA</Button>
       <Button
         variant="ghost"
         class="btn-icon"
@@ -197,7 +214,12 @@
         {#snippet children(close)}
           {@render saveItems(close)}
           <MenuSeparator />
-          <MenuItem disabled>IA</MenuItem>
+          <MenuItem
+            onclick={() => {
+              close();
+              openAi();
+            }}>IA</MenuItem
+          >
           <MenuItem
             onclick={() => {
               close();
@@ -293,16 +315,12 @@
     display: none;
   }
 
-  @media print {
-    .top-bar {
-      display: none;
-    }
-  }
-
-  @media (width < 768px) {
+  @media screen and (width < 768px) {
     .top-bar {
       min-height: 3.75rem;
-      padding-block: var(--sp-6);
+      padding-block: calc(var(--sp-6) + env(safe-area-inset-top)) var(--sp-6);
+      padding-left: max(0.75rem, env(safe-area-inset-left));
+      padding-right: max(0.75rem, env(safe-area-inset-right));
       gap: var(--sp-4);
     }
 

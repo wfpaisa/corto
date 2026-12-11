@@ -7,7 +7,7 @@
   gap: var(--sp-8);
   min-height: 2.375rem;
   padding: 0 var(--sp-12);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--bg-level2);
   font-weight: 600;
@@ -72,7 +72,7 @@
 .field-control {
   min-height: 2.25rem;
   padding: var(--sp-4) var(--sp-10);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--bg-field);
 }
@@ -90,7 +90,7 @@
   width: 2rem;
   height: 1.125rem;
   margin: 0;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-full);
   background: var(--bg-hover);
 }
@@ -269,5 +269,27 @@
 
   .grid-button {
     block-size: 44px;
+  }
+}
+
+@media screen and (width < 768px) {
+  .btn,
+  .btn.sm,
+  .btn-icon,
+  .btn-icon.sm,
+  .field-control,
+  .menu button {
+    min-height: 44px;
+  }
+
+  .btn-icon,
+  .btn-icon.sm {
+    min-width: 44px;
+  }
+
+  .switch-control {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
   }
 }

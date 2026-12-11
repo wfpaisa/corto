@@ -7,6 +7,10 @@ pub struct Cost {
     #[serde(serialize_with = "serialize_as_number")]
     pub material_cost: u64,
     pub leftover_value: f64,
+    #[serde(skip)]
+    pub cuts: usize,
+    #[serde(skip)]
+    pub cut_length: u128,
     #[serde(serialize_with = "serialize_as_number")]
     pub part_area_excluded: u64,
     #[serde(serialize_with = "serialize_as_number")]
@@ -24,13 +28,15 @@ impl Cost {
         Self {
             material_cost: 0,
             leftover_value: 0.0,
+            cuts: 0,
+            cut_length: 0,
             part_area_excluded: 0,
             part_area_included: 0,
         }
     }
 
     pub fn new(material_cost: u64, leftover_value: f64, part_area_excluded: u64, part_area_included: u64) -> Self {
-        Self { material_cost, leftover_value, part_area_excluded, part_area_included }
+        Self { material_cost, leftover_value, part_area_excluded, part_area_included, ..Self::empty() }
     }
 
     pub fn part_area_fraction_included(&self) -> f64 {
@@ -55,6 +61,8 @@ impl Add for Cost {
         Self {
             material_cost: self.material_cost + rhs.material_cost,
             leftover_value: self.leftover_value + rhs.leftover_value,
+            cuts: self.cuts + rhs.cuts,
+            cut_length: self.cut_length + rhs.cut_length,
             part_area_excluded: self.part_area_excluded + rhs.part_area_excluded,
             part_area_included: self.part_area_included + rhs.part_area_included,
         }
@@ -68,6 +76,8 @@ impl Sub for Cost {
         Self {
             material_cost: self.material_cost - rhs.material_cost,
             leftover_value: self.leftover_value - rhs.leftover_value,
+            cuts: self.cuts - rhs.cuts,
+            cut_length: self.cut_length - rhs.cut_length,
             part_area_excluded: self.part_area_excluded - rhs.part_area_excluded,
             part_area_included: self.part_area_included - rhs.part_area_included,
         }
