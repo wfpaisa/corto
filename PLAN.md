@@ -268,7 +268,7 @@ Cada etapa termina con `pnpm check` en verde y un commit
   sin dependencias de `@shared` ni pocketbase); tokens de tema; alternador de tema;
   esqueleto responsive de las 3 columnas y de las pestañas móviles.
   *Acepta*: `pnpm dev` muestra el esqueleto en claro y oscuro, en 1440 px y 390 px.
-- [ ] **Etapa 2 — Solver WASM**: crate `solver/`, adaptaciones de §3, `pnpm build:wasm`,
+- [x] **Etapa 2 — Solver WASM**: crate `solver/`, adaptaciones de §3, `pnpm build:wasm`,
   worker y adaptador, `validate.ts`.
   *Acepta*: prueba Vitest con el ejemplo de las capturas (piezas 30×20×4, 10×30×3,
   50×80×3, 40×10×10; tablero 120×140×4; kerf 0.3) coloca las 20 piezas en 2 tableros,

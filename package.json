@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:wasm": "wasm-pack build solver --release --target web --out-dir ../src/lib/solver/pkg",
+    "build:wasm": "wasm-pack build solver --release --target web --out-dir ../src/lib/solver/pkg --no-gitignore",
     "test": "vitest run && if [ -d solver ]; then cargo test --manifest-path solver/Cargo.toml; fi",
     "check": "svelte-check --tsconfig ./tsconfig.json && eslint . && pnpm test",
     "format": "prettier --write ."
