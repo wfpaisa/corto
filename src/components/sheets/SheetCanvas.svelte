@@ -333,6 +333,7 @@
   class="viewport"
   class:has-sheets={sheets.length}
   class:dragging
+  style:--grid-step={`${12 * zoom}px`}
   bind:this={viewport}
   bind:clientWidth={viewportWidth}
   bind:clientHeight={viewportHeight}
@@ -436,11 +437,22 @@
     max-height: calc(100dvh - 11rem);
     overflow: auto;
     padding: var(--sp-16);
-    background-color: var(--bg-drawing);
+    --grid-major-step: calc(var(--grid-step) * 5);
+    color: var(--bp-ink);
+    background-color: var(--bp-bg);
     background-image:
-      linear-gradient(var(--drawing-grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--drawing-grid) 1px, transparent 1px);
-    background-size: 24px 24px;
+      linear-gradient(var(--bp-grid-major) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bp-grid-major) 1px, transparent 1px),
+      linear-gradient(var(--bp-grid-minor) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bp-grid-minor) 1px, transparent 1px),
+      radial-gradient(ellipse at 45% 36%, var(--bp-bg-center), var(--bp-bg));
+    background-size:
+      var(--grid-major-step) var(--grid-major-step),
+      var(--grid-major-step) var(--grid-major-step),
+      var(--grid-step) var(--grid-step),
+      var(--grid-step) var(--grid-step),
+      100% 100%;
+    background-attachment: local, local, local, local, scroll;
   }
   .has-sheets {
     touch-action: none;
@@ -490,16 +502,16 @@
   .empty p {
     max-width: 34ch;
     margin: var(--sp-8) auto 0;
-    color: var(--text-secondary);
+    color: var(--bp-text-soft);
     text-wrap: balance;
   }
   .board-outline {
     width: 6.5rem;
     height: 4.25rem;
     margin: 0 auto var(--sp-24);
-    border: 1px solid var(--accent);
-    background: var(--accent-soft);
-    outline: 1px dashed var(--border-strong);
+    border: 1px solid var(--bp-ink);
+    background: var(--bp-fill);
+    outline: 1px dashed var(--bp-ink-soft);
     outline-offset: 4px;
   }
   @media (width < 768px) {

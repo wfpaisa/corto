@@ -216,12 +216,12 @@ Copiar link legible) · `IA` · alternar tema (claro/oscuro/sistema) · ⚙ Ajus
 **Centro: plano** (capturas 1, 7, 8, 9):
 - Barra: bloquear edición, zoom −/+, ajustar, tamaño de texto −/+, colores por pieza,
   cotas, numeración de cortes, limpiar resultado.
-- Un SVG por tablero, apilados, con cota total (140 × 120 en rojo), medidas de cada
-  pieza, etiqueta, sobrantes rayados con su medida en gris, rayas de veta.
+- Un SVG por tablero, apilados, con cotas totales con marcas diagonales y líneas
+  de extensión, medidas de cada pieza, etiquetas, sobrantes rayados y líneas de veta.
 - Pasar el ratón por una pieza resalta las iguales y muestra sus cotas; clic selecciona
   la fila de la tabla (y al revés).
-- Con "numeración de cortes": líneas de corte azules (horizontales) y rojas
-  (verticales) con su número, como la captura 7.
+- Con "numeración de cortes": líneas y números en azul marino (horizontales) y
+  verde azulado (verticales) en claro, y en cian y ámbar en oscuro.
 - Sin resultado: estado vacío que invita a cargar piezas y pulsar Calcular.
 
 **Columna derecha** (≈ 300 px):
@@ -249,9 +249,10 @@ Tablas con primera columna fija y desplazamiento horizontal; toques de 44 px;
 modales a pantalla completa; zoom del plano con pellizco.
 
 ### Tema
-Tokens de `planer/web/src/styles/theme.css` (oklch) con `[data-theme="dark"]`. Preferencia
-en `corto:theme` (`light|dark|system`). El SVG usa variables CSS, así que cambia con el
-tema; la impresión siempre en claro.
+Preferencia en `corto:theme` (`light|dark|system`). El plano comparte geometría y
+tipografía entre temas. Las variables CSS definen el plano azul con líneas blancas
+en oscuro y el papel azulado con tinta azul en claro. La impresión usa tinta azul
+sobre papel blanco.
 
 ### Exportar / imprimir
 CSV y Excel de piezas y tableros; "Imprimir / PDF" con hoja de estilos de impresión:
@@ -299,3 +300,7 @@ Cada etapa termina con `pnpm check` en verde y un commit
   README.
   *Acepta*: revisión en 390 px y 1440 px, claro y oscuro, sin desbordes; build final
   < 1 MB sin contar el `.wasm`.
+- [x] **Pulido visual — Blueprint**. Paletas del plano e interfaz, cuadrícula con
+  zoom, cotas con marcas diagonales, rayados, corte guiado e impresión con tinta azul.
+  *Acepta*: el ejemplo calculado se verifica en 1440 × 900 y 390 × 844, en ambos
+  temas, con capturas en `docs/revision/`. Pasan `pnpm check` y `pnpm build`.

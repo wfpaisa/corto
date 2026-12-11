@@ -122,16 +122,24 @@
   value: number,
   x: number,
   y: number,
+  offset: number,
   vertical = false,
-  inner = false,
 )}
+  {@const distance = unit * offset}
+  {@const tick = unit * 2.5}
+  {@const extension = -distance + unit * 2}
   <g
     class="ruler"
-    class:inner
-    transform={`translate(${x} ${y + (vertical ? value : 0)})${vertical ? " rotate(-90)" : ""}`}
+    transform={vertical
+      ? `translate(${x + distance} ${y + value}) rotate(-90)`
+      : `translate(${x} ${y + distance})`}
   >
     <path
-      d={`M 0 ${-unit * 3} v ${unit * 6} M 0 0 h ${value} m 0 ${-unit * 3} v ${unit * 6}`}
+      class="extension"
+      d={`M0 ${extension} V${tick} M${value} ${extension} V${tick}`}
+    />
+    <path
+      d={`M0 0 H${value} M${-tick} ${tick} l${2 * tick} ${-2 * tick} M${value - tick} ${tick} l${2 * tick} ${-2 * tick}`}
     />
     <text
       x={value / 2}
@@ -186,24 +194,18 @@
     viewBox={`${-pad} ${-pad} ${boardWidth + pad + gutter} ${boardHeight + pad + gutter}`}
   >
     <defs>
-      <pattern
-        id={`${id}-offcut`}
-        width={unit * 6}
-        height={unit * 6}
-        patternUnits="userSpaceOnUse"
-        patternTransform="rotate(45)"
-      >
-        <path class="hatch" d={`M0 0 v${unit * 6}`} />
-      </pattern>
-      <pattern
-        id={`${id}-completed`}
-        width={unit * 7}
-        height={unit * 7}
-        patternUnits="userSpaceOnUse"
-        patternTransform="rotate(45)"
-      >
-        <path class="hatch" d={`M0 0 v${unit * 7}`} />
-      </pattern>
+      {#each Object.entries( { offcut: 7, waste: 3.5, completed: 7 } ) as [kind, spacing] (kind)}
+        {@const step = unit * spacing}
+        <pattern
+          id={`${id}-${kind}`}
+          width={step}
+          height={step}
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
+          <path class="hatch" d={`M${step / 2} 0 v${step}`} />
+        </pattern>
+      {/each}
       {#each [true, false] as horizontal (horizontal)}
         <pattern
           id={`${id}-grain-${horizontal}`}
@@ -212,11 +214,10 @@
           patternUnits="userSpaceOnUse"
           patternTransform={horizontal ? undefined : "rotate(90)"}
         >
-          <path class="grain" d={`M0 0 h${unit * 7}`} />
+          <path class="grain" d={`M0 ${unit * 3.5} h${unit * 7}`} />
         </pattern>
       {/each}
     </defs>
-    <rect class="board" width={boardWidth} height={boardHeight} />
     {#each sheet.offcuts as offcut (offcut)}
       <g
         transform={`translate(${offcut.x} ${offcut.y})`}
@@ -228,12 +229,11 @@
             offcut.height,
           )}</title
         >
-        <rect class="offcut-fill" width={offcut.width} height={offcut.height} />
         <rect
           class="offcut-hatch"
           width={offcut.width}
           height={offcut.height}
-          fill={`url(#${id}-offcut)`}
+          fill={`url(#${id}-${offcut.waste ? "waste" : "offcut"})`}
         />
         {#if dimensions}{@render measures(offcut, true)}{/if}
       </g>
@@ -253,12 +253,13 @@
         )}
         <g
           class="piece"
+          class:tinted={colors}
           class:highlight={piece.panelId === hovered?.panelId ||
             piece.panelId === selectedId}
           data-panel-id={piece.panelId}
-          style:--piece-color={colors
-            ? `var(--piece-${info.color})`
-            : "var(--sheet-neutral)"}
+          style:--piece-tint={colors
+            ? `var(--bp-tint-${info.color})`
+            : undefined}
           transform={`translate(${piece.x} ${piece.y})`}
         >
           <!-- svelte-ignore a11y_no_noninteractive_tabindex (El plano interactivo asigna role="button" a las piezas.) -->
@@ -309,27 +310,15 @@
     {/each}
     <rect class="board-edge" width={boardWidth} height={boardHeight} />
     {#if dimensions}
-      {@render ruler(boardWidth, 0, boardHeight + unit * 23)}
-      {@render ruler(boardHeight, boardWidth + unit * 23, 0, true)}
+      {@render ruler(boardWidth, 0, boardHeight, 16)}
+      {@render ruler(boardHeight, boardWidth, 0, 16, true)}
     {/if}
     {#if dimensions && hovered && !guiding}
       {#each horizontalPeers as peer (peer)}
-        {@render ruler(
-          peer.width,
-          peer.x,
-          peer.y + peer.height + unit * 5,
-          false,
-          true,
-        )}
+        {@render ruler(peer.width, peer.x, peer.y + peer.height, 5)}
       {/each}
       {#each verticalPeers as peer (peer)}
-        {@render ruler(
-          peer.height,
-          peer.x + peer.width + unit * 5,
-          peer.y,
-          true,
-          true,
-        )}
+        {@render ruler(peer.height, peer.x + peer.width, peer.y, 5, true)}
       {/each}
     {/if}
     {#if guiding}
@@ -368,7 +357,9 @@
         <path d={`M0 0 ${vertical ? "v" : "h"} ${cut.length}`} />
         <text
           x={vertical ? 0 : cut.length / 2}
-          y={vertical ? cut.length / 2 : 0}
+          y={vertical
+            ? cut.length / 2 - Math.min(cut.length / 4, font * 1.5)
+            : 0}
           font-size={font}
           dominant-baseline="central">{cut.n}</text
         >
@@ -391,7 +382,8 @@
     margin-block-end: var(--sp-6);
     max-width: 40ch;
     overflow-wrap: anywhere;
-    color: var(--text-secondary);
+    color: var(--bp-ink);
+    font-family: var(--bp-font);
     font-size: var(--text-xs);
     font-weight: 650;
   }
@@ -399,28 +391,26 @@
     flex: none;
     padding-inline: var(--sp-6);
     border-radius: var(--radius-sm);
-    color: var(--accent-soft-text);
-    background: var(--accent-soft);
+    background: var(--bp-fill);
   }
   svg {
     display: block;
     overflow: visible;
     user-select: none;
+    font-family: var(--bp-font);
   }
   text {
     text-anchor: middle;
-    fill: var(--text-primary);
+    fill: var(--bp-ink);
   }
   path,
   rect {
     vector-effect: non-scaling-stroke;
   }
-  .board {
-    fill: var(--sheet-bed);
-  }
   .board-edge {
     fill: none;
-    stroke: var(--sheet-outline);
+    stroke: var(--bp-ink);
+    stroke-width: 1.5px;
     pointer-events: none;
   }
   .piece {
@@ -430,36 +420,39 @@
     outline: none;
   }
   .piece-fill {
-    fill: var(--piece-color);
-    stroke: var(--sheet-outline);
-    stroke-width: 0.6px;
+    fill: var(--bp-fill);
+    stroke: var(--bp-ink);
+    stroke-width: 0.85px;
+  }
+  .tinted .piece-fill {
+    fill: oklch(
+      var(--bp-tint-lightness) var(--bp-tint-chroma) var(--piece-tint) /
+        var(--bp-tint-alpha)
+    );
   }
   .highlight .piece-fill,
   .piece-hit:focus-visible .piece-fill {
-    fill: color-mix(in oklch, var(--piece-color) 65%, var(--accent) 35%);
-    stroke: var(--accent);
+    stroke: var(--bp-highlight);
     stroke-width: 2px;
-  }
-  .offcut-fill {
-    fill: var(--sheet-neutral);
+    filter: drop-shadow(0 0 3px var(--bp-halo));
   }
   .offcut-hatch {
-    stroke: var(--border-strong);
-    stroke-width: 0.6px;
+    stroke: var(--bp-ink-soft);
+    stroke-width: 0.75px;
   }
   .hatch {
-    stroke: var(--sheet-hatch);
-    stroke-width: 1px;
+    stroke: var(--bp-hatch);
+    stroke-width: 0.85px;
   }
   .grain {
-    stroke: var(--sheet-hatch);
-    stroke-width: 0.5px;
+    stroke: var(--bp-grain);
+    stroke-width: 0.65px;
   }
   .offcut text {
-    fill: var(--text-muted);
+    fill: var(--bp-measure-soft);
   }
   .waste .offcut-hatch {
-    opacity: 0.4;
+    opacity: 0.44;
   }
   .label {
     font-weight: 650;
@@ -471,33 +464,33 @@
     pointer-events: none;
   }
   .ruler path {
-    stroke: var(--sheet-dimension);
+    stroke: var(--bp-ink);
     stroke-width: 0.8px;
   }
-  .ruler text {
-    fill: var(--sheet-dimension);
+  .ruler .extension {
+    stroke: var(--bp-ink-soft);
   }
-  .inner text,
+  .ruler text,
+  .offcut text,
   .cut text {
     paint-order: stroke;
-    stroke: var(--sheet-neutral);
+    stroke: var(--bp-bg);
     stroke-width: 3px;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
   }
   .cut {
-    --cut-color: var(--cut-horizontal);
+    --cut-color: var(--bp-cut-h);
   }
   .cut.vertical {
-    --cut-color: var(--cut-vertical);
+    --cut-color: var(--bp-cut-v);
   }
   .cut path {
     stroke: var(--cut-color);
-    stroke-width: 1.45px;
+    stroke-width: 1.2px;
   }
   .guide-shade {
-    fill: var(--sheet-bed);
-    opacity: 0.74;
+    fill: var(--bp-guide-shade);
   }
   .completed {
     opacity: 0.5;
@@ -509,7 +502,7 @@
   .cut.active path {
     stroke-width: 3px;
     paint-order: stroke;
-    filter: drop-shadow(0 0 1px var(--sheet-neutral));
+    filter: drop-shadow(0 0 2px var(--bp-halo));
   }
   .cut text {
     fill: var(--cut-color);

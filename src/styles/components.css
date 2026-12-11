@@ -53,6 +53,15 @@
   background: var(--accent-hover);
 }
 
+.btn-primary:disabled {
+  color: var(--text-muted);
+  background: var(--bg-hover);
+}
+
+.btn-ghost:disabled {
+  color: var(--text-muted);
+}
+
 .btn-danger {
   color: var(--danger-text);
   background: var(--danger);
