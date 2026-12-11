@@ -133,7 +133,7 @@ impl<'a> Search<'a> {
         let cost = self.problem.cost();
         let improves_complete = cost.part_area_excluded == 0
             && self.best_complete.as_ref()
-                .is_none_or(|best| crate::COST_COMPARATOR(&cost, best.cost()) == Ordering::Less);
+                .is_none_or(|best| self.compare_best(&cost, best.cost()) == Ordering::Less);
         let accepted = improves_complete
             || self.compare_local(&cost, history_cost) != Ordering::Greater
             || self.local_optimum.as_ref().is_none_or(|solution| {
@@ -164,6 +164,19 @@ impl<'a> Search<'a> {
             true
         } else {
             false
+        }
+    }
+
+    /// Con prioridad de desperdicio, entre esquemas con el mismo material gana el que deja
+    /// sobrantes más grandes y aprovechables; los cortes solo desempatan.
+    fn compare_best(&self, a: &Cost, b: &Cost) -> Ordering {
+        if self.config.prioritize_cuts {
+            crate::COST_COMPARATOR(a, b)
+        } else {
+            a.part_area_excluded.cmp(&b.part_area_excluded)
+                .then_with(|| a.material_cost.cmp(&b.material_cost))
+                .then_with(|| b.leftover_value.total_cmp(&a.leftover_value))
+                .then_with(|| crate::COST_COMPARATOR(a, b))
         }
     }
 

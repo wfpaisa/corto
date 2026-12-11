@@ -10,6 +10,7 @@ Jeroen Gardeyn y Tony Wauters (2022). *A goal-driven ruin and recreate heuristic
 - `Rotation: "Fixed"` fija el giro de una pieza. `RotationByObject` permite especificar `"Fixed"`, `"Rotated"` o `null` por tipo de tablero cuando un material tiene vetas en distintos ejes.
 - El reloj usa `web-time`. La configuración acepta `randomSeed`. Sin semilla se usa el generador de la plataforma. Con `getrandom` 0.4.4 basta activar `wasm_js` en el target WASM.
 - La salida JSON conserva el árbol de guillotina y omite los nodos de área cero. El CLI opcional usa la misma sesión y conserva las exportaciones JSON y HTML.
+- Con prioridad de desperdicio, el mejor esquema se elige igual que en la búsqueda local: mismo material y, después, sobrantes más grandes. El número y la longitud de los cortes solo desempatan. Antes ganaba el esquema con menos cortes, aunque dejara el sobrante partido en varios trozos.
 - El adaptador de Corto separa los materiales, aplica saneado y grosor de disco y devuelve las piezas que quedaron sin colocar. El worker coordina las sesiones y publica las mejoras.
 
 ## Compilación y medidas
