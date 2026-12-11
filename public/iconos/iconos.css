@@ -1,7 +1,7 @@
 /* Fuente Hugeicons Stroke Rounded, subconjunto de la fuente de Planer con los iconos usados en Corto. */
 @font-face {
   font-family: "hugeicons-stroke-rounded";
-  src: url("./iconos.woff2") format("woff2");
+  src: url("./iconos.woff2?v=2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;

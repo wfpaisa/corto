@@ -1,5 +1,6 @@
 <script lang="ts">
   import { downloadCsv, downloadExcel, readTableFile } from "$lib/excel";
+  import type { Snippet } from "svelte";
   import Icon from "../Icon.svelte";
   import Dropdown from "../ui/Dropdown.svelte";
   import MenuItem from "../ui/MenuItem.svelte";
@@ -15,6 +16,7 @@
     copy,
     clear,
     notify,
+    extra,
   }: {
     label: string;
     count: number;
@@ -25,6 +27,8 @@
     copy: () => string;
     clear: () => void;
     notify: (message: string, error?: boolean) => void;
+    /** Acciones propias de la tabla, arriba del menú. Recibe `close`. */
+    extra?: Snippet<[() => void]>;
   } = $props();
 
   let input: HTMLInputElement;
@@ -100,6 +104,10 @@
     </button>
   {/snippet}
   {#snippet children(close)}
+    {#if extra}
+      {@render extra(close)}
+      <MenuSeparator />
+    {/if}
     <MenuItem
       disabled={busy}
       onclick={() => {

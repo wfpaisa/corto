@@ -28,9 +28,11 @@
   } from "$lib/grid/selection";
   import FoldSection from "../FoldSection.svelte";
   import Icon from "../Icon.svelte";
+  import EdgeCatalogModal from "../modals/EdgeCatalogModal.svelte";
   import EdgeModal from "../modals/EdgeModal.svelte";
+  import MenuItem from "../ui/MenuItem.svelte";
   import EdgePreview from "../EdgePreview.svelte";
-  import { bandColors, edgeSummary } from "$lib/edges";
+  import { bandColors, edgeSummary, type EdgeSide } from "$lib/edges";
   import RowMenu, { type RowAction } from "./RowMenu.svelte";
   import TableMenu from "./TableMenu.svelte";
 
@@ -65,6 +67,9 @@
   let dragged = $state<string>();
   let dropAt = $state<number>();
   let edgeId = $state<string>();
+  /** Filas que se cantean juntas; vacío = una sola fila. */
+  let edgeGroup = $state<string[]>([]);
+  let catalogOpen = $state(false);
   let edgeTrigger: HTMLButtonElement | undefined;
   let editor = $state<{
     at: Cell;
@@ -421,8 +426,48 @@
     return data.rows.length;
   }
 
+  /** Ids de las filas seleccionadas en la tabla (rango o todo). */
+  function selectedRowIds(): string[] {
+    const top = Math.max(0, selected.top);
+    const bottom = Math.min(rows.length - 1, selected.bottom);
+    return rows.slice(top, bottom + 1).map(({ id }) => id);
+  }
+
+  function openEdges(rowId: string, trigger?: HTMLButtonElement) {
+    const ids = selectedRowIds();
+    edgeTrigger = trigger;
+    edgeGroup = ids.length > 1 && ids.includes(rowId) ? ids : [];
+    edgeId = edgeGroup[0] ?? rowId;
+  }
+
+  function saveCatalog(bands: EdgeBand[]) {
+    catalogOpen = false;
+    if (locked) return;
+    const ids = new Set(bands.map(({ id }) => id));
+    const keep = (id: string | null) => (id && ids.has(id) ? id : null);
+    store.replaceRows(
+      "panels",
+      store.project.panels.map((panel) => {
+        const { top, left, bottom, right } = panel.edges;
+        if ([top, left, bottom, right].every((id) => id === keep(id)))
+          return panel;
+        return {
+          ...panel,
+          edges: {
+            top: keep(top),
+            left: keep(left),
+            bottom: keep(bottom),
+            right: keep(right),
+          },
+        };
+      }),
+      bands,
+    );
+  }
+
   function closeEdges() {
     edgeId = undefined;
+    edgeGroup = [];
     edgeTrigger?.focus();
     edgeTrigger = undefined;
   }
@@ -431,9 +476,25 @@
     edges: Panel["edges"],
     added: EdgeBand[],
     step?: -1 | 1,
+    touched: EdgeSide[] = [],
   ) {
     const panel = edgePanel;
-    if (!locked && panel) {
+    if (!locked && panel && edgeGroup.length) {
+      const group = new Set(edgeGroup);
+      const patch = Object.fromEntries(
+        touched.map((side) => [side, edges[side]]),
+      );
+      store.replaceRows(
+        "panels",
+        store.project.panels.map((row) =>
+          group.has(row.id)
+            ? { ...row, edges: { ...row.edges, ...patch } }
+            : row,
+        ),
+        [...store.project.edgeBands, ...added],
+      );
+      notify(`Canteado aplicado a ${group.size} filas.`);
+    } else if (!locked && panel) {
       const changed =
         added.length ||
         (Object.keys(edges) as (keyof Panel["edges"])[]).some(
@@ -491,7 +552,30 @@
           update([]);
           choose({ row: 0, col: 0 });
         }}
-      />{/if}
+      >
+        {#snippet extra(close)}
+          {#if showEdges}
+            {@const count = selectedRowIds().length}
+            <MenuItem
+              disabled={!count}
+              onclick={() => {
+                close();
+                const [first] = selectedRowIds();
+                if (first) openEdges(first);
+              }}
+              >{count > 1
+                ? `Cantear ${count} filas seleccionadas`
+                : "Cantear fila seleccionada"}</MenuItem
+            >
+            <MenuItem
+              onclick={() => {
+                close();
+                catalogOpen = true;
+              }}>Cantos del proyecto…</MenuItem
+            >
+          {/if}
+        {/snippet}
+      </TableMenu>{/if}
   {/snippet}
 
   <div class="grid-scroll">
@@ -616,10 +700,8 @@
                       class="grid-button"
                       title={`Canteado · ${edgeSummary(row as Panel, store.project.edgeBands)}`}
                       aria-label={`Editar canteado de la fila ${index + 1}. ${edgeSummary(row as Panel, store.project.edgeBands)}`}
-                      onclick={(event) => {
-                        edgeTrigger = event.currentTarget;
-                        edgeId = row.id;
-                      }}
+                      onclick={(event) =>
+                        openEdges(row.id, event.currentTarget)}
                     >
                       <EdgePreview
                         length={row.length}
@@ -713,12 +795,22 @@
   {/each}
 </datalist>
 
+{#if catalogOpen && !locked}
+  <EdgeCatalogModal
+    bands={store.project.edgeBands}
+    panels={store.project.panels}
+    close={() => (catalogOpen = false)}
+    save={saveCatalog}
+  />
+{/if}
+
 {#if edgePanel && !locked}
   {#key edgePanel.id}
     <EdgeModal
       panel={edgePanel}
       bands={store.project.edgeBands}
       position={edgePosition}
+      group={edgeGroup.length || undefined}
       close={closeEdges}
       save={saveEdges}
     />

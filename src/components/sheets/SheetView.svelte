@@ -414,12 +414,14 @@
         {@const name = [label, formatDimensions(piece.width, piece.height)]
           .filter(Boolean)
           .join(" · ")}
+        {@const active =
+          piece.panelId === hovered?.panelId ||
+          piece.panelId === selectedId ||
+          piece === revealed}
         <g
           class="piece"
           class:tinted={colors}
-          class:highlight={piece.panelId === hovered?.panelId ||
-            piece.panelId === selectedId ||
-            piece === revealed}
+          class:highlight={active}
           data-panel-id={piece.panelId}
           style:--piece-tint={colors
             ? `var(--bp-tint-${info.color})`
@@ -474,9 +476,7 @@
               />
             {/if}
             {#if edgeColors}
-              {@const map = viewSides(
-                piece.rotated === board.transpose,
-              )}
+              {@const map = viewSides(piece.rotated === board.transpose)}
               {@const inset = unit * 2}
               {#each edgeSides as { key } (key)}
                 {@const band = panel.edges[key]}
@@ -492,6 +492,34 @@
                     y2={side === "top" ? inset : rect.height - inset}
                   />
                 {/if}
+              {/each}
+            {/if}
+            {#if active}
+              {@const inset = Math.min(
+                unit * 4,
+                rect.width / 4,
+                rect.height / 4,
+              )}
+              {@const grip = Math.min(
+                unit * 6,
+                rect.width / 3,
+                rect.height / 3,
+              )}
+              <rect
+                class="select-outline"
+                x={inset}
+                y={inset}
+                width={rect.width - inset * 2}
+                height={rect.height - inset * 2}
+              />
+              {#each [[0, 0], [rect.width - grip, 0], [0, rect.height - grip], [rect.width - grip, rect.height - grip]] as [gx, gy] (`${gx}:${gy}`)}
+                <rect
+                  class="select-grip"
+                  x={gx}
+                  y={gy}
+                  width={grip}
+                  height={grip}
+                />
               {/each}
             {/if}
           </g>
@@ -626,8 +654,20 @@
   .highlight .piece-fill,
   .piece-hit:focus-visible .piece-fill {
     stroke: var(--bp-highlight);
-    stroke-width: 2px;
-    filter: drop-shadow(0 0 3px var(--bp-halo));
+    stroke-width: 1.5px;
+  }
+  .select-outline {
+    fill: none;
+    stroke: var(--bp-highlight);
+    stroke-width: 1px;
+    stroke-dasharray: 5 3;
+    pointer-events: none;
+  }
+  .select-grip {
+    fill: var(--bp-bg);
+    stroke: var(--bp-highlight);
+    stroke-width: 1.25px;
+    pointer-events: none;
   }
   g[role="button"]:focus-visible > .offcut-hatch {
     stroke: var(--bp-highlight);

@@ -19,6 +19,7 @@
     panel,
     bands,
     position,
+    group,
     close,
     save,
   }: {
@@ -26,8 +27,16 @@
     bands: EdgeBand[];
     /** Posición de la fila y total de filas, para Anterior / Siguiente. */
     position?: { index: number; count: number };
+    /** Cantidad de filas a las que se aplica (canteado en grupo). */
+    group?: number;
     close: () => void;
-    save: (edges: Panel["edges"], added: EdgeBand[], step?: -1 | 1) => void;
+    /** `touched`: lados que el usuario cambió; en grupo solo esos se aplican. */
+    save: (
+      edges: Panel["edges"],
+      added: EdgeBand[],
+      step?: -1 | 1,
+      touched?: EdgeSide[],
+    ) => void;
   } = $props();
 
   const id = $props.id();
@@ -38,6 +47,10 @@
   let thickness = $state("");
   let preset = $state(untrack(() => bands[0]?.id ?? ""));
   let focused = $state<EdgeSide>();
+  let touched = $state<EdgeSide[]>([]);
+  const touch = (side: EdgeSide) => {
+    if (!touched.includes(side)) touched.push(side);
+  };
   const parsedThickness = $derived(readNumber(thickness));
   const all = $derived([...bands, ...added]);
   const colors = $derived(bandColors(all));
@@ -75,17 +88,24 @@
       ) ?? createBand(all, trimmed, parsedThickness);
     if (!all.some(({ id }) => id === band.id)) added = [...added, band];
     edges[adding] = band.id;
+    touch(adding);
     if (!preset) preset = band.id;
     cancelAdding();
   }
 
   function apply(sides: readonly EdgeSide[] | "none") {
     if (sides === "none") {
-      for (const { key } of edgeSides) edges[key] = null;
+      for (const { key } of edgeSides) {
+        edges[key] = null;
+        touch(key);
+      }
       return;
     }
     if (!preset) return;
-    for (const side of sides) edges[side] = preset;
+    for (const side of sides) {
+      edges[side] = preset;
+      touch(side);
+    }
   }
 
   function inlineKeys(event: KeyboardEvent) {
@@ -119,10 +139,23 @@
   }
 
   const snapshot = (step?: -1 | 1) =>
-    save($state.snapshot(edges), $state.snapshot(added), step);
+    save(
+      $state.snapshot(edges),
+      $state.snapshot(added),
+      step,
+      $state.snapshot(touched),
+    );
 </script>
 
-<Modal open onClose={close} title="Canteado" icon="border-full">
+<Modal
+  open
+  onClose={close}
+  title={group ? `Canteado de ${group} filas` : "Canteado"}
+  icon="border-full"
+  description={group
+    ? "Solo los lados que cambies se aplican a todas las filas seleccionadas; el resto queda como estaba en cada una."
+    : undefined}
+>
   <div class="head">
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (Vista previa navegable con flechas para elegir lado.) -->
     <div
@@ -148,8 +181,11 @@
           "—"}</strong
       >
       {#if panel.label}<span>{panel.label}</span>{/if}
-      {#if position}
-        <span class="muted">Panel {position.index + 1} de {position.count}</span>
+      {#if group}
+        <span class="muted">Vista de la primera fila</span>
+      {:else if position}
+        <span class="muted">Panel {position.index + 1} de {position.count}</span
+        >
       {/if}
     </div>
   </div>
@@ -221,8 +257,10 @@
               id={`${id}-${key}`}
               value={edges[key] ?? ""}
               onfocus={() => (focused = key)}
-              onchange={(event) =>
-                (edges[key] = event.currentTarget.value || null)}
+              onchange={(event) => {
+                edges[key] = event.currentTarget.value || null;
+                touch(key);
+              }}
             >
               <option value="">Ninguno</option>
               {#each all as band (band.id)}
@@ -243,7 +281,7 @@
   </div>
 
   {#snippet footer()}
-    {#if position && position.count > 1}
+    {#if !group && position && position.count > 1}
       <Button
         disabled={!!adding || position.index === 0}
         onclick={() => snapshot(-1)}>Anterior</Button
@@ -257,8 +295,9 @@
     <Button onclick={close}>Cancelar</Button>
     <Button
       variant="secondary"
-      disabled={!!adding}
-      onclick={() => snapshot()}>Guardar</Button
+      disabled={!!adding || (!!group && !touched.length && !added.length)}
+      onclick={() => snapshot()}
+      >{group ? `Aplicar a ${group} filas` : "Guardar"}</Button
     >
   {/snippet}
 </Modal>
