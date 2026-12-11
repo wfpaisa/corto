@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.svelte";
 import { createProject, type Project } from "../model";
 import type { Layout } from "../solver/adapter";
 import {
@@ -54,10 +55,7 @@ export async function initializeProject() {
   } catch (error) {
     invalidLocalProject = local;
     notice = {
-      message:
-        error instanceof Error
-          ? error.message
-          : "No se pudo leer el proyecto guardado.",
+      message: error instanceof Error ? error.message : t("sync.readFailed"),
     };
   }
   store.initialize(local);
@@ -108,9 +106,7 @@ function applyLink(
     else store.replaceProject(linked);
     store.setLayout(layout ?? null);
     notice = {
-      message: layout
-        ? "Proyecto y plano cargados desde el enlace"
-        : "Proyecto cargado desde el enlace",
+      message: layout ? t("sync.loadedWithPlan") : t("sync.loaded"),
       undo() {
         store.replaceProject(previous);
         store.setLayout(previousLayout ?? null);
@@ -142,14 +138,13 @@ export async function openProjectLink(value: string) {
       .split("&")
       .some((entry) => entry.includes("="))
   ) {
-    throw new Error("Pega un enlace de Corto con los datos del proyecto.");
+    throw new Error(t("sync.pasteLink"));
   }
   const current = ++request;
   readingHash = true;
   try {
     const linked = await readLink(hash);
-    if (current !== request)
-      throw new Error("Se abrió otro enlace mientras se leía el proyecto.");
+    if (current !== request) throw new Error(t("sync.otherLink"));
     applyLink(linked, false);
   } finally {
     if (current === request) readingHash = false;
@@ -171,10 +166,7 @@ async function loadLink(hash: string, initial = false) {
     if (current !== request || location.hash !== hash) return;
     if (initial) invalidLinkProject = store.project;
     notice = {
-      message:
-        error instanceof Error
-          ? error.message
-          : "No se pudo cargar el proyecto del enlace.",
+      message: error instanceof Error ? error.message : t("sync.linkFailed"),
     };
   } finally {
     if (current === request) readingHash = false;
@@ -214,8 +206,7 @@ function save(project: Project): boolean {
     localProject = project;
     return true;
   } catch {
-    if (!notice)
-      notice = { message: "No se pudo guardar el proyecto en este navegador." };
+    if (!notice) notice = { message: t("sync.saveFailed") };
     return false;
   }
 }
@@ -256,7 +247,7 @@ export function syncProject() {
         urlLayout = layout;
       } catch {
         if (!cancelled && store.project === project && !notice) {
-          notice = { message: "No se pudo actualizar el enlace del proyecto." };
+          notice = { message: t("sync.urlFailed") };
         }
       }
     }, 400);

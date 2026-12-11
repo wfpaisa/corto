@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.svelte";
 import { readNumber } from "../model";
 
 export type Delimiter = "\t" | ";" | ",";
@@ -42,7 +43,7 @@ export function parseDelimited(text: string, delimiter: Delimiter): string[][] {
       started = true;
     }
   }
-  if (quoted) throw new Error("Hay una celda con comillas sin cerrar.");
+  if (quoted) throw new Error(t("delimited.quote"));
   if (started || row.length) endRow();
   return matrix;
 }

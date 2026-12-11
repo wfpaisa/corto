@@ -1,4 +1,9 @@
-import { cuttingDimensions, edgeThickness, meetsCuttingPrecision } from "../edges";
+import { t } from "../i18n/index.svelte";
+import {
+  cuttingDimensions,
+  edgeThickness,
+  meetsCuttingPrecision,
+} from "../edges";
 import type { Panel, Project, Stock } from "../model";
 
 export interface Rect {
@@ -87,9 +92,7 @@ export function geometryFor(project: Project): Geometry {
   const scale = (value: number) => {
     const scaled = Math.round(value * factor);
     if (!Number.isFinite(value) || !Number.isSafeInteger(scaled) || value < 0) {
-      throw new Error(
-        "Las dimensiones, el grosor del disco y el saneado deben ser números válidos.",
-      );
+      throw new Error(t("adapter.badNumbers"));
     }
     return scaled;
   };
@@ -136,13 +139,13 @@ export function toSolverGroups(
     maxStages !== null &&
     (!Number.isInteger(maxStages) || maxStages < 1 || maxStages > 255)
   ) {
-    throw new Error("El máximo de etapas debe ser un entero entre 1 y 255.");
+    throw new Error(t("adapter.badStages"));
   }
   if (
     randomSeed !== undefined &&
     (!Number.isSafeInteger(randomSeed) || randomSeed < 0)
   ) {
-    throw new Error("La semilla debe ser un entero no negativo.");
+    throw new Error(t("adapter.badSeed"));
   }
 
   const groups = new Map<string, SolverGroup>();
@@ -179,9 +182,7 @@ export function toSolverGroups(
       length < 1 ||
       width < 1
     ) {
-      throw new Error(
-        "Cada pieza y tablero debe tener dimensiones positivas y una cantidad entera válida.",
-      );
+      throw new Error(t("adapter.badRow"));
     }
     return [length, width];
   }
@@ -189,9 +190,7 @@ export function toSolverGroups(
   function inflate(dimension: number): number {
     const inflated = dimension + kerf;
     if (!Number.isSafeInteger(inflated)) {
-      throw new Error(
-        "La dimensión con el grosor del disco excede la precisión del solver.",
-      );
+      throw new Error(t("adapter.precision"));
     }
     return inflated;
   }
@@ -217,10 +216,19 @@ export function toSolverGroups(
   const thickness = edgeThickness(project);
   for (const group of groups.values()) {
     group.instance.Items = group.panels.map((panel) => {
-      const size = cuttingDimensions(panel, project.settings.edgeDeduct, thickness);
-      if (project.settings.edgeDeduct && !meetsCuttingPrecision(size.length, size.width, geometry.factor)) {
-        const name = panel.label || `fila ${project.panels.indexOf(panel) + 1}`;
-        throw new Error(`El panel «${name}» queda sin longitud o anchura de corte al restar los cantos. Revisa los grosores y los decimales.`);
+      const size = cuttingDimensions(
+        panel,
+        project.settings.edgeDeduct,
+        thickness,
+      );
+      if (
+        project.settings.edgeDeduct &&
+        !meetsCuttingPrecision(size.length, size.width, geometry.factor)
+      ) {
+        const name =
+          panel.label ||
+          t("adapter.row", { n: project.panels.indexOf(panel) + 1 });
+        throw new Error(t("adapter.edgeDeduct", { name }));
       }
       const [length, width] = dimensions({ ...panel, ...size });
       group.panelSizes.push([length, width]);

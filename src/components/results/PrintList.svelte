@@ -2,6 +2,7 @@
   import { edgeSummary } from "$lib/edges";
   import { measurementFormat } from "$lib/dimensions";
   import type { Project } from "$lib/model";
+  import { t } from "$lib/i18n/index.svelte";
 
   /** Hoja impresa cuando todavía no hay plano: la lista para revisar o cortar a mano. */
   let { project }: { project: Project } = $props();
@@ -17,21 +18,20 @@
 <div class="print-report">
   <h1>{project.name}</h1>
   <p class="notice">
-    Sin plano de corte: pulsa «Calcular» antes de imprimir para incluir los
-    tableros con las piezas colocadas.
+    {t("print.noPlan")}
   </p>
 
-  <h2>Piezas</h2>
+  <h2>{t("print.pieces")}</h2>
   {#if panels.length}
     <table>
       <thead>
         <tr>
           <th>#</th>
-          <th>Medidas</th>
-          <th>Cant.</th>
-          {#if project.options.labels}<th>Etiqueta</th>{/if}
-          {#if project.options.materials}<th>Material</th>{/if}
-          {#if edging}<th>Cantos</th>{/if}
+          <th>{t("print.size")}</th>
+          <th>{t("column.qty")}</th>
+          {#if project.options.labels}<th>{t("column.label")}</th>{/if}
+          {#if project.options.materials}<th>{t("column.material")}</th>{/if}
+          {#if edging}<th>{t("print.edges")}</th>{/if}
         </tr>
       </thead>
       <tbody>
@@ -48,18 +48,18 @@
       </tbody>
     </table>
   {:else}
-    <p>No hay piezas.</p>
+    <p>{t("print.noPieces")}</p>
   {/if}
 
-  <h2>Tableros en stock</h2>
+  <h2>{t("grid.stock")}</h2>
   {#if stock.length}
     <table>
       <thead>
         <tr>
           <th>#</th>
-          <th>Medidas</th>
-          <th>Cant.</th>
-          {#if project.options.materials}<th>Material</th>{/if}
+          <th>{t("print.size")}</th>
+          <th>{t("column.qty")}</th>
+          {#if project.options.materials}<th>{t("column.material")}</th>{/if}
         </tr>
       </thead>
       <tbody>
@@ -74,7 +74,7 @@
       </tbody>
     </table>
   {:else}
-    <p>No hay tableros.</p>
+    <p>{t("print.noSheets")}</p>
   {/if}
 </div>
 

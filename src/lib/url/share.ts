@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.svelte";
 import type { Project } from "../model";
 import { parseReadable, toReadable } from "./readable";
 
@@ -7,9 +8,7 @@ export function projectBase(): string {
 
 export function readableLink(project: Project): string {
   if ([...project.panels, ...project.stock].some((row) => row.cellText)) {
-    throw new Error(
-      "Corrige las celdas marcadas antes de copiar el enlace legible.",
-    );
+    throw new Error(t("share.fixCells"));
   }
   const hash = toReadable(project);
   parseReadable(hash);

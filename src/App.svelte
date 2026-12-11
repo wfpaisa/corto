@@ -34,18 +34,19 @@
   import TopBar from "./components/TopBar.svelte";
   import Input from "./components/ui/Input.svelte";
   import Switch from "./components/ui/Switch.svelte";
+  import { t } from "./lib/i18n/index.svelte";
 
   const views = [
-    { id: "list", label: "Lista", icon: "list-view" },
-    { id: "drawing", label: "Plano", icon: "layout-01" },
-    { id: "results", label: "Resultado", icon: "chart-bar-line" },
+    { id: "list", label: "app.view.list", icon: "list-view" },
+    { id: "drawing", label: "app.view.drawing", icon: "layout-01" },
+    { id: "results", label: "app.view.results", icon: "chart-bar-line" },
   ] as const;
 
   const optionLabels = [
-    { key: "labels", label: "Etiquetas" },
-    { key: "materials", label: "Materiales" },
-    { key: "edging", label: "Canteado" },
-    { key: "grain", label: "Dirección de la veta" },
+    { key: "labels", label: "app.option.labels" },
+    { key: "materials", label: "app.option.materials" },
+    { key: "edging", label: "app.option.edging" },
+    { key: "grain", label: "app.option.grain" },
   ] as const;
   const visibleColumns = $derived(
     [
@@ -181,16 +182,11 @@
       store.ui.view = "drawing";
       const best = await current.result;
       if (run === current && isCurrent() && best?.unplaced.length && !stopping)
-        notify(
-          "El stock no cubre todos los paneles. Revisa las piezas no colocadas en el resultado.",
-          true,
-        );
+        notify(t("app.unplaced"), true);
     } catch (error) {
       if (run === current && isCurrent())
         notify(
-          error instanceof Error
-            ? error.message
-            : "No se pudo calcular el esquema.",
+          error instanceof Error ? error.message : t("app.solveFailed"),
           true,
         );
     } finally {
@@ -333,10 +329,10 @@
 
 {#snippet staleNotice()}
   <div class="stale" role="status">
-    <span>El plano no corresponde a los datos actuales</span>
+    <span>{t("app.stale")}</span>
     <span aria-hidden="true"> · </span>
     <Button size="sm" variant="ghost" disabled={!!progress} onclick={calculate}
-      >Recalcular</Button
+      >{t("app.recalculate")}</Button
     >
   </div>
 {/snippet}
@@ -372,7 +368,7 @@
   class:resizing
   style:--list-width={listWidth === null ? undefined : `${listWidth}px`}
 >
-  <aside class="list" id="list" aria-label="Lista del proyecto">
+  <aside class="list" id="list" aria-label={t("app.listLabel")}>
     {#if store.stale}<div class="mobile-stale">
         {@render staleNotice()}
       </div>{/if}
@@ -380,7 +376,7 @@
       table="panels"
       bind:this={panelGrid}
       {locked}
-      title="Paneles"
+      title={t("grid.panels")}
       icon="border-full"
       rows={store.project.panels}
       columns={visibleColumns}
@@ -391,7 +387,7 @@
     <PieceGrid
       table="stock"
       {locked}
-      title="Tableros en stock"
+      title={t("grid.stock")}
       icon="layers-01"
       rows={store.project.stock}
       columns={visibleColumns}
@@ -399,10 +395,10 @@
       update={(rows, bands) => store.replaceRows("stock", rows, bands)}
       {notify}
     />
-    <FoldSection title="Opciones" icon="settings-02">
+    <FoldSection title={t("app.options")} name="Opciones" icon="settings-02">
       <div class="options">
         <label class="option">
-          <span>Grosor del disco</span>
+          <span>{t("app.kerf")}</span>
           <Input
             class="kerf"
             disabled={locked}
@@ -413,9 +409,9 @@
         </label>
         {#each optionLabels as { key, label } (key)}
           <div class="option">
-            <span>{label}</span>
+            <span>{t(label)}</span>
             <Switch
-              ariaLabel={label}
+              ariaLabel={t(label)}
               disabled={locked}
               checked={store.project.options[key]}
               onchange={(checked) => store.updateOptions({ [key]: checked })}
@@ -433,10 +429,10 @@
     tabindex="0"
     aria-orientation="vertical"
     aria-controls="list"
-    aria-label="Ancho de la lista. Arrastra o usa las flechas; doble clic restablece."
+    aria-label={t("app.splitter.label")}
     aria-valuemin={minListWidth}
     aria-valuenow={listWidth === null ? undefined : Math.round(listWidth)}
-    title="Arrastra para cambiar el ancho · doble clic para restablecer"
+    title={t("app.splitter.title")}
     onpointerdown={splitDown}
     onpointermove={splitMove}
     onpointerup={splitUp}
@@ -449,7 +445,7 @@
   <section class="drawing card" id="drawing" aria-labelledby="drawing-title">
     <div class="card-heading">
       <Icon name="layout-01" size={18} />
-      <h2 id="drawing-title">Plano de corte</h2>
+      <h2 id="drawing-title">{t("app.drawing")}</h2>
     </div>
     {#if store.stale}{@render staleNotice()}{/if}
     <SheetCanvas
@@ -468,7 +464,7 @@
     />
   </section>
 
-  <aside class="results" id="results" aria-label="Resultado">
+  <aside class="results" id="results" aria-label={t("app.view.results")}>
     <button
       class="tablet-result-toggle"
       type="button"
@@ -477,7 +473,7 @@
       onclick={() => (store.ui.tabletResultsOpen = !store.ui.tabletResultsOpen)}
     >
       <Icon name="chart-bar-line" size={18} />
-      Resultado
+      {t("app.view.results")}
       <Icon
         name={store.ui.tabletResultsOpen ? "arrow-up-01" : "arrow-down-01"}
         size={16}
@@ -514,7 +510,7 @@
   </aside>
 </main>
 
-<nav class="mobile-nav" aria-label="Vistas del proyecto">
+<nav class="mobile-nav" aria-label={t("app.views")}>
   {#each views as view (view.id)}
     <button
       type="button"
@@ -523,7 +519,7 @@
       onclick={() => (store.ui.view = view.id)}
     >
       <Icon name={view.icon} size={20} />
-      {view.label}
+      {t(view.label)}
     </button>
   {/each}
 </nav>

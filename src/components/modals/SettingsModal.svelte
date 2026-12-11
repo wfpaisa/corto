@@ -2,6 +2,13 @@
   import { untrack } from "svelte";
   import { readNumber } from "$lib/model";
   import { store } from "$lib/store.svelte";
+  import {
+    LOCALE_NAMES,
+    LOCALES,
+    i18n,
+    isLocale,
+    t,
+  } from "$lib/i18n/index.svelte";
   import Button from "../ui/Button.svelte";
   import InfoTip from "../ui/InfoTip.svelte";
   import Input from "../ui/Input.svelte";
@@ -12,10 +19,10 @@
   let { close }: { close: () => void } = $props();
   const id = $props.id();
   const edgeSides = [
-    { key: "top", label: "Superior" },
-    { key: "left", label: "Izquierdo" },
-    { key: "right", label: "Derecho" },
-    { key: "bottom", label: "Inferior" },
+    { key: "top", label: "settings.side.top" },
+    { key: "left", label: "settings.side.left" },
+    { key: "right", label: "settings.side.right" },
+    { key: "bottom", label: "settings.side.bottom" },
   ] as const;
   const current = untrack(() => store.project.settings);
   let decimals = $state(String(current.decimals));
@@ -82,21 +89,30 @@
   </div>
 {/snippet}
 
-<Modal open onClose={close} title="Ajustes" icon="settings-02">
+<Modal open onClose={close} title={t("top.settings")} icon="settings-02">
   <form {id} onsubmit={save}>
     {@render label(
       "language",
-      "Idioma",
-      "El español es el idioma disponible para la interfaz.",
+      t("settings.language"),
+      t("settings.language.help"),
     )}
-    <Select id={`${id}-language`} value="es"
-      ><option value="es">Español</option></Select
+    <Select
+      id={`${id}-language`}
+      value={i18n.locale}
+      onchange={(event) => {
+        const value = event.currentTarget.value;
+        if (isLocale(value)) i18n.locale = value;
+      }}
     >
+      {#each LOCALES as locale (locale)}
+        <option value={locale} lang={locale}>{LOCALE_NAMES[locale]}</option>
+      {/each}
+    </Select>
 
     {@render label(
       "decimals",
-      "Decimales",
-      "Define la precisión con la que se calculan y se muestran las medidas.",
+      t("settings.decimals"),
+      t("settings.decimals.help"),
     )}
     <Select id={`${id}-decimals`} bind:value={decimals}>
       {#each ["0", "1", "2", "3"] as value (value)}
@@ -104,33 +120,25 @@
       {/each}
     </Select>
 
-    {@render label(
-      "order",
-      "Orden de las dimensiones",
-      "Elige qué dimensión aparece primero en las tablas y las medidas combinadas.",
-    )}
+    {@render label("order", t("settings.order"), t("settings.order.help"))}
     <Select id={`${id}-order`} bind:value={order}>
-      <option value="LxW">Longitud × Anchura</option>
-      <option value="WxL">Anchura × Longitud</option>
+      <option value="LxW">{t("settings.order.lw")}</option>
+      <option value="WxL">{t("settings.order.wl")}</option>
     </Select>
 
     {@render label(
       "priority",
-      "Prioridad de optimización",
-      "Elige si el cálculo prioriza aprovechar el material o reducir las etapas de corte.",
+      t("settings.priority"),
+      t("settings.priority.help"),
     )}
     <Select id={`${id}-priority`} bind:value={priority}>
-      <option value="waste">Menor desperdicio</option>
-      <option value="stages">Menos etapas de corte</option>
+      <option value="waste">{t("settings.priority.waste")}</option>
+      <option value="stages">{t("settings.priority.stages")}</option>
     </Select>
 
-    {@render label(
-      "stages",
-      "Máximo de etapas",
-      "Limita las etapas de corte por tablero, con un máximo automático de 3 si priorizas reducirlas.",
-    )}
+    {@render label("stages", t("settings.stages"), t("settings.stages.help"))}
     <Select id={`${id}-stages`} bind:value={maxStages}>
-      <option value="">Sin límite</option>
+      <option value="">{t("settings.stages.none")}</option>
       {#each ["2", "3", "4"] as value (value)}
         <option {value}>{value}</option>
       {/each}
@@ -139,11 +147,7 @@
       {/if}
     </Select>
 
-    {@render label(
-      "offcut",
-      "Dimensión mínima de recorte",
-      "Un recorte cuenta como sobrante reutilizable si ambos lados alcanzan esta medida.",
-    )}
+    {@render label("offcut", t("settings.offcut"), t("settings.offcut.help"))}
     <Input
       id={`${id}-offcut`}
       inputmode="decimal"
@@ -153,9 +157,7 @@
 
     <fieldset>
       <legend
-        >Saneado de bordes <InfoTip
-          text="Indica cuánto material se retira de cada borde antes de colocar los paneles."
-        /></legend
+        >{t("settings.trim")} <InfoTip text={t("settings.trim.help")} /></legend
       >
       <div class="edge-fields">
         <div class="board-diagram" aria-hidden="true">
@@ -165,7 +167,7 @@
         </div>
         {#each edgeSides as { key, label: side } (key)}
           <label class={key}>
-            {side}
+            {t(side)}
             <Input
               inputmode="decimal"
               bind:value={trim[key]}
@@ -176,19 +178,15 @@
       </div>
     </fieldset>
 
-    {@render label(
-      "deduct",
-      "Restar grosor del canto",
-      "Corta cada panel más pequeño según el grosor de sus cantos, para que la medida final con canto sea la de la tabla.",
-    )}
+    {@render label("deduct", t("settings.deduct"), t("settings.deduct.help"))}
     <div id={`${id}-deduct`}>
-      <Switch bind:checked={edgeDeduct} ariaLabel="Restar grosor del canto" />
+      <Switch bind:checked={edgeDeduct} ariaLabel={t("settings.deduct")} />
     </div>
 
     {@render label(
       "overhang",
-      "Sobrante de canto por extremo",
-      "Se suma dos veces por cada lado canteado al calcular la longitud de canto necesaria.",
+      t("settings.overhang"),
+      t("settings.overhang.help"),
     )}
     <Input
       id={`${id}-overhang`}
@@ -197,11 +195,7 @@
       aria-invalid={!nonnegative(over)}
     />
 
-    {@render label(
-      "meter",
-      "Unidades por metro",
-      "Cuántas unidades del proyecto hay en un metro: 100 si trabajas en cm, 1000 si trabajas en mm.",
-    )}
+    {@render label("meter", t("settings.meter"), t("settings.meter.help"))}
     <Input
       id={`${id}-meter`}
       inputmode="decimal"
@@ -209,11 +203,7 @@
       aria-invalid={!(Number.isFinite(meter) && meter > 0)}
     />
 
-    {@render label(
-      "time",
-      "Tiempo de cálculo (s)",
-      "Fija cuántos segundos puede dedicar Corto a mejorar el esquema.",
-    )}
+    {@render label("time", t("settings.time"), t("settings.time.help"))}
     <Input
       id={`${id}-time`}
       inputmode="decimal"
@@ -223,15 +213,14 @@
 
     {#if !valid}
       <p role="status">
-        Usa valores de cero o más para los recortes y bordes, y un tiempo mayor
-        que cero.
+        {t("settings.invalid")}
       </p>
     {/if}
   </form>
   {#snippet footer()}
-    <Button onclick={close}>Cancelar</Button>
+    <Button onclick={close}>{t("common.cancel")}</Button>
     <Button type="submit" form={id} variant="secondary" disabled={!valid}
-      >Aceptar</Button
+      >{t("common.accept")}</Button
     >
   {/snippet}
 </Modal>

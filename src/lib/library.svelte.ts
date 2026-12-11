@@ -1,3 +1,4 @@
+import { t } from "./i18n/index.svelte";
 import {
   CURRENT_KEY,
   readLibrary,
@@ -39,16 +40,15 @@ let entries = $state.raw<SavedProject[]>(
 );
 let currentId = $state<string | null>(readCurrent());
 
-const spaceError =
-  "No se pudo guardar: el navegador no tiene espacio o no permite guardar datos.";
+const spaceError = () => t("library.noSpace");
 
 function persist(next: SavedProject[]) {
   const local = storage();
-  if (!local) throw new Error(spaceError);
+  if (!local) throw new Error(spaceError());
   try {
     writeLibrary(local, next);
   } catch {
-    throw new Error(spaceError);
+    throw new Error(spaceError());
   }
   entries = next;
 }

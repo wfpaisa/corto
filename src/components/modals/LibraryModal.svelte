@@ -5,6 +5,7 @@
   import { createProject, type Project } from "$lib/model";
   import { downloadProject } from "$lib/persist";
   import { store } from "$lib/store.svelte";
+  import { i18n, t, tn } from "$lib/i18n/index.svelte";
   import Icon from "../Icon.svelte";
   import Button from "../ui/Button.svelte";
   import Modal from "../ui/Modal.svelte";
@@ -20,10 +21,12 @@
     request?: string;
   } = $props();
 
-  const dateFormat = new Intl.DateTimeFormat("es", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  const dateFormat = $derived(
+    new Intl.DateTimeFormat(i18n.locale, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }),
+  );
 
   /** Corte (o "new") que espera confirmar porque el abierto tiene cambios. */
   // svelte-ignore state_referenced_locally (solo es el valor inicial)
@@ -53,8 +56,7 @@
     try {
       status = action();
     } catch (problem) {
-      error =
-        problem instanceof Error ? problem.message : "No se pudo completar.";
+      error = problem instanceof Error ? problem.message : t("library.failed");
     }
   }
 
@@ -63,13 +65,15 @@
     pendingDelete = undefined;
     report(() => {
       const entry = library.save(store.project, asNew);
-      return `«${entry.project.name}» guardado en este navegador.`;
+      return t("top.saved", { name: entry.project.name });
     });
   }
 
   function load(project: Project, entry?: SavedProject) {
     library.load(project, entry);
-    notify(entry ? `Abierto «${project.name}»` : "Proyecto nuevo");
+    notify(
+      entry ? t("top.opened", { name: project.name }) : t("top.newProject"),
+    );
     close();
   }
 
@@ -85,7 +89,7 @@
         library.save(store.project);
       } catch (problem) {
         error =
-          problem instanceof Error ? problem.message : "No se pudo guardar.";
+          problem instanceof Error ? problem.message : t("top.saveFailed");
         return;
       }
     }
@@ -105,7 +109,7 @@
     pendingDelete = undefined;
     report(() => {
       library.remove(entry.id);
-      return `«${entry.project.name}» borrado.`;
+      return t("library.deleted", { name: entry.project.name });
     });
   }
 
@@ -115,7 +119,7 @@
     });
     const url = URL.createObjectURL(file);
     const link = document.createElement("a");
-    link.download = `corto-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `${t("library.backupFile")}-${new Date().toISOString().slice(0, 10)}.json`;
     link.href = url;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1_000);
@@ -130,14 +134,12 @@
       const merged = mergeBackup(library.entries, text);
       library.replaceAll(merged.entries);
       const parts = [
-        merged.added &&
-          `${merged.added} ${merged.added === 1 ? "corte nuevo" : "cortes nuevos"}`,
-        merged.updated &&
-          `${merged.updated} ${merged.updated === 1 ? "actualizado" : "actualizados"}`,
+        merged.added && tn("library.restore.added", merged.added),
+        merged.updated && tn("library.restore.updated", merged.updated),
       ].filter(Boolean);
       return parts.length
-        ? `Respaldo restaurado: ${parts.join(", ")}.`
-        : "El respaldo no tenía nada más nuevo que lo guardado.";
+        ? t("library.restore.done", { parts: parts.join(", ") })
+        : t("library.restore.nothing");
     });
   }
 
@@ -146,12 +148,12 @@
       (total, panel) => total + (panel.enabled ? panel.qty : 0),
       0,
     );
-    return `${count} ${count === 1 ? "pieza" : "piezas"}`;
+    return tn("library.pieces", count);
   }
 
   function sheets(project: Project) {
     const count = project.stock.length;
-    return `${count} ${count === 1 ? "tablero" : "tableros"}`;
+    return tn("library.sheets", count);
   }
 </script>
 
@@ -160,7 +162,7 @@
 <input
   type="file"
   accept=".json,application/json"
-  aria-label="Restaurar respaldo"
+  aria-label={t("library.restoreLabel")}
   bind:this={backupInput}
   onchange={(event) => void restore(event.currentTarget)}
   hidden
@@ -171,22 +173,26 @@
   <div class="confirm" role="alert">
     <span>
       {reload
-        ? "Se perderán los cambios que no guardaste."
-        : `«${store.project.name || "Proyecto sin título"}» tiene cambios sin guardar.`}
+        ? t("library.confirm.discard")
+        : t("library.confirm.unsaved", {
+            name: store.project.name || t("project.untitled"),
+          })}
     </span>
     <span class="row-actions">
       {#if !reload}
         <Button size="sm" variant="secondary" onclick={() => confirmed(true)}
-          >Guardar y abrir</Button
+          >{t("library.saveAndOpen")}</Button
         >
       {/if}
       <Button size="sm" onclick={() => confirmed(false)}
-        >{reload ? "Descartar cambios" : "Abrir sin guardar"}</Button
+        >{reload
+          ? t("library.discardChanges")
+          : t("library.openWithoutSaving")}</Button
       >
       <Button
         size="sm"
         variant="ghost"
-        onclick={() => (pendingOpen = undefined)}>Cancelar</Button
+        onclick={() => (pendingOpen = undefined)}>{t("common.cancel")}</Button
       >
     </span>
   </div>
@@ -194,17 +200,15 @@
 
 {#snippet confirmDelete(entry: SavedProject)}
   <div class="confirm" role="alert">
-    <span
-      >¿Borrar «{entry.project.name}» de este navegador? No se puede deshacer.</span
-    >
+    <span>{t("library.confirm.delete", { name: entry.project.name })}</span>
     <span class="row-actions">
       <Button size="sm" variant="danger" onclick={() => remove(entry)}
-        >Borrar</Button
+        >{t("library.delete")}</Button
       >
       <Button
         size="sm"
         variant="ghost"
-        onclick={() => (pendingDelete = undefined)}>Cancelar</Button
+        onclick={() => (pendingDelete = undefined)}>{t("common.cancel")}</Button
       >
     </span>
   </div>
@@ -213,36 +217,38 @@
 <Modal
   open
   onClose={close}
-  title="Mis cortes"
+  title={t("top.library")}
   icon="layers-01"
   width="modal-panel-width-lg"
 >
   <div class="local-note" role="note">
     <Icon name="alert-02" size={16} />
     <p>
-      <strong>Solo en este navegador.</strong> Si borras sus datos o cambias de equipo,
-      los cortes se pierden.
+      <strong>{t("library.note.title")}</strong>
+      {t("library.note.text")}
     </p>
     <span class="row-actions">
       <Button
         size="sm"
         disabled={!library.entries.length}
-        onclick={downloadBackup}>Descargar respaldo</Button
+        onclick={downloadBackup}>{t("library.downloadBackup")}</Button
       >
-      <Button size="sm" onclick={() => backupInput?.click()}>Restaurar</Button>
+      <Button size="sm" onclick={() => backupInput?.click()}
+        >{t("library.restore")}</Button
+      >
     </span>
   </div>
 
   <div class="toolbar">
-    <span class="label">Cortes guardados</span>
+    <span class="label">{t("library.saved")}</span>
     <span class="row-actions">
       {#if current}
         <Button size="sm" variant="ghost" onclick={() => save(true)}
-          >Guardar una copia</Button
+          >{t("library.saveCopy")}</Button
         >
       {/if}
       <Button size="sm" variant="ghost" onclick={() => requestOpen("new")}
-        >Nuevo proyecto</Button
+        >{t("top.newProjectAction")}</Button
       >
     </span>
   </div>
@@ -256,14 +262,14 @@
       <li class="current">
         <div class="entry-copy">
           <strong>
-            {store.project.name || "Proyecto sin título"}
-            <span class="badge">Abierto</span>
+            {store.project.name || t("project.untitled")}
+            <span class="badge">{t("library.open.badge")}</span>
           </strong>
-          <span class="meta warn">Todavía no está guardado en la lista</span>
+          <span class="meta warn">{t("library.notSaved")}</span>
         </div>
         <span class="row-actions">
           <Button size="sm" variant="secondary" onclick={() => save(true)}
-            >Guardar</Button
+            >{t("top.save")}</Button
           >
         </span>
       </li>
@@ -273,46 +279,51 @@
       <li class:current={isCurrent}>
         <div class="entry-copy">
           <strong>
-            {entry.project.name || "Proyecto sin título"}
-            {#if isCurrent}<span class="badge">Abierto</span>{/if}
+            {entry.project.name || t("project.untitled")}
+            {#if isCurrent}<span class="badge">{t("library.open.badge")}</span
+              >{/if}
           </strong>
           <span class="meta">
             {#if isCurrent && unsaved}
-              <span class="warn">Cambios sin guardar</span> ·
+              <span class="warn">{t("library.unsavedChanges")}</span> ·
             {/if}
             {dateFormat.format(entry.savedAt)} · {pieces(entry.project)} · {sheets(
               entry.project,
-            )}{entry.plan ? " · con plano" : ""}
+            )}{entry.plan ? ` · ${t("library.withPlan")}` : ""}
           </span>
         </div>
         <span class="row-actions">
           {#if isCurrent}
             {#if unsaved}
               <Button size="sm" variant="secondary" onclick={() => save(false)}
-                >Guardar</Button
+                >{t("top.save")}</Button
               >
               <Button
                 size="sm"
                 variant="ghost"
-                tip="Volver a la versión guardada"
-                onclick={() => requestOpen(entry)}>Descartar</Button
+                tip={t("library.discard.tip")}
+                onclick={() => requestOpen(entry)}
+                >{t("library.discard")}</Button
               >
             {/if}
           {:else}
-            <Button size="sm" onclick={() => requestOpen(entry)}>Abrir</Button>
+            <Button size="sm" onclick={() => requestOpen(entry)}
+              >{t("library.open")}</Button
+            >
           {/if}
           <Button
             size="sm"
             variant="ghost"
-            tip="Descargar este corte como archivo"
-            onclick={() => downloadProject(entry.project)}>Descargar</Button
+            tip={t("library.download.tip")}
+            onclick={() => downloadProject(entry.project)}
+            >{t("library.download")}</Button
           >
           <Button
             size="sm"
             variant="ghost"
             class="btn-icon"
-            tip="Borrar de este navegador"
-            aria-label={`Borrar «${entry.project.name}»`}
+            tip={t("library.delete.tip")}
+            aria-label={t("library.delete.label", { name: entry.project.name })}
             onclick={() => {
               pendingDelete = entry.id;
               pendingOpen = undefined;
@@ -330,18 +341,15 @@
   </ul>
   {#if !library.entries.length}
     <p class="empty">
-      Guarda el proyecto abierto para tenerlo en la lista y volver a él cuando
-      quieras.
+      {t("library.empty")}
     </p>
   {/if}
 
   {#snippet footer()}
     <span class="usage">
-      {library.entries.length}
-      {library.entries.length === 1 ? "corte" : "cortes"} · {kilobytes} KB en este
-      navegador
+      {tn("library.usage", library.entries.length, { kb: kilobytes })}
     </span>
-    <Button onclick={close}>Cerrar</Button>
+    <Button onclick={close}>{t("common.close")}</Button>
   {/snippet}
 </Modal>
 

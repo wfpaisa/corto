@@ -1,4 +1,5 @@
 import { edgeSides } from "../edges";
+import { t as tx } from "../i18n/index.svelte";
 import {
   edgePalette,
   createProject,
@@ -31,7 +32,7 @@ function decode(value: string, field: string): string {
   try {
     return decodeURIComponent(value);
   } catch {
-    return fail(field, "La codificación del texto no es válida.");
+    return fail(field, tx("readable.encoding"));
   }
 }
 
@@ -44,9 +45,7 @@ function measure(value: string, field: string, allowZero = true): number {
   if (!Number.isFinite(number) || number < 0 || (!allowZero && number === 0)) {
     fail(
       field,
-      allowZero
-        ? "Se esperaba un número no negativo."
-        : "Se esperaba una medida mayor que cero.",
+      allowZero ? tx("readable.nonNegative") : tx("readable.positive"),
     );
   }
   return number;
@@ -60,7 +59,7 @@ function integer(
 ): number {
   const number = readNumber(value);
   if (!Number.isInteger(number) || number < min || number > max) {
-    fail(field, `Se esperaba un entero entre ${min} y ${max}.`);
+    fail(field, tx("readable.integer", { min, max }));
   }
   return number;
 }
@@ -69,25 +68,25 @@ function parseTrim(value: string): Project["settings"]["trim"] {
   const spaced = value.split(/\s+,\s*|,\s+/);
   const values = spaced.length === 4 ? spaced : value.split(",");
   if (values.length !== 4) {
-    const trim = measure(value, "Saneado");
+    const trim = measure(value, tx("summary.trim"));
     return { top: trim, right: trim, bottom: trim, left: trim };
   }
   const [top, right, bottom, left] = values.map((side) =>
-    measure(side, "Saneado"),
+    measure(side, tx("summary.trim")),
   );
   return { top, right, bottom, left };
 }
 
 function parseBands(value: string): EdgeBand[] {
   const encoded = !/[;:]/.test(value) && /%(?:3b|3a)/i.test(value);
-  const list = encoded ? decode(value, "Cantos") : value;
+  const list = encoded ? decode(value, tx("print.edges")) : value;
   return list
     ? list.split(";").map((band, index) => {
-        const field = `Canto ${index + 1}`;
+        const field = tx("readable.band", { n: index + 1 });
         const [name, thickness = "0", color, ...extra] = band.split(":");
-        if (extra.length) fail(field, "Usa el formato nombre:grosor:color.");
+        if (extra.length) fail(field, tx("readable.bandFormat"));
         const decoded = encoded ? name.trim() : decode(name.trim(), field);
-        if (!decoded.trim()) fail(field, "Falta el nombre.");
+        if (!decoded.trim()) fail(field, tx("readable.noName"));
         return {
           id: newId(),
           name: decoded,
@@ -105,7 +104,7 @@ function parseBands(value: string): EdgeBand[] {
 }
 
 function parseRows(value: string, type: "p" | "s", project: Project): void {
-  const label = type === "p" ? "Pieza" : "Tablero";
+  const label = type === "p" ? tx("readable.piece") : tx("summary.tab.sheet");
   if (!value) return;
   const encoded = !/[;=]/.test(value) && /%3[bd]/i.test(value);
   const list = encoded ? decode(value, label) : value;
@@ -114,8 +113,7 @@ function parseRows(value: string, type: "p" | "s", project: Project): void {
     const read = (text: string) => (encoded ? text : decode(text, field));
     const [size, ...modifiers] = entry.split("~");
     const dimensions = read(size).split(/[x×]/i);
-    if (dimensions.length !== 3)
-      fail(field, "Usa el formato longitud × anchura × cantidad.");
+    if (dimensions.length !== 3) fail(field, tx("readable.rowFormat"));
     const row: Panel = {
       id: newId(),
       length: measure(dimensions[0], `${field}, longitud`, false),
@@ -133,7 +131,7 @@ function parseRows(value: string, type: "p" | "s", project: Project): void {
         separator < 0 ? modifier : modifier.slice(0, separator),
       ).trim();
       if (separator < 0) {
-        if (key !== "off") fail(field, "Hay un modificador inválido.");
+        if (key !== "off") fail(field, tx("readable.badModifier"));
         row.enabled = false;
         continue;
       }
@@ -149,15 +147,14 @@ function parseRows(value: string, type: "p" | "s", project: Project): void {
           break;
         case "v":
           if (text.trim() !== "l" && text.trim() !== "w")
-            fail(field, "La veta debe ser l (largo) o w (ancho).");
+            fail(field, tx("readable.grain"));
           row.grain = text.trim() === "l" ? "length" : "width";
           project.options.grain = true;
           break;
         case "c": {
-          if (type !== "p") fail(field, "Los cantos solo se asignan a piezas.");
+          if (type !== "p") fail(field, tx("readable.edgesOnPieces"));
           const indices = text.split(",");
-          if (indices.length !== 4)
-            fail(field, "Indica cuatro índices de canto.");
+          if (indices.length !== 4) fail(field, tx("readable.fourEdges"));
           edgeSides.forEach(({ key: side }, i) => {
             const band = integer(
               indices[i],
@@ -171,7 +168,7 @@ function parseRows(value: string, type: "p" | "s", project: Project): void {
           break;
         }
         default:
-          fail(field, `El modificador «${key}» no existe.`);
+          fail(field, tx("readable.unknownModifier", { key }));
       }
     }
     if (type === "p") {
@@ -197,10 +194,10 @@ export function parseReadable(hash: string): Project {
   for (const entry of hash.trim().replace(/^#/, "").split("&")) {
     if (!entry.trim()) continue;
     const separator = entry.indexOf("=");
-    if (separator < 0)
-      fail("Enlace", "Cada parámetro debe tener la forma clave=valor.");
+    if (separator < 0) fail(tx("readable.link"), tx("readable.pair"));
     const key = entry.slice(0, separator).trim();
-    if (!keys.has(key)) fail("Enlace", `El parámetro «${key}» no existe.`);
+    if (!keys.has(key))
+      fail(tx("readable.link"), tx("readable.unknownParam", { key }));
     params.set(key, entry.slice(separator + 1).trim());
   }
 
@@ -215,36 +212,39 @@ export function parseReadable(hash: string): Project {
   const um = params.get("um");
   if (ce !== undefined)
     project.settings.edgeDeduct =
-      integer(decode(ce, "Restar canto"), "Restar canto", 0, 1) === 1;
+      integer(
+        decode(ce, tx("settings.deduct")),
+        tx("settings.deduct"),
+        0,
+        1,
+      ) === 1;
   if (cs !== undefined)
     project.settings.edgeOverhang = measure(
-      decode(cs, "Sobrante de canto"),
-      "Sobrante de canto",
+      decode(cs, tx("settings.overhang")),
+      tx("settings.overhang"),
     );
   if (um !== undefined)
     project.settings.unitsPerMeter = measure(
-      decode(um, "Unidades por metro"),
-      "Unidades por metro",
+      decode(um, tx("settings.meter")),
+      tx("settings.meter"),
       false,
     );
-  if (n !== undefined) project.name = decode(n, "Nombre");
+  if (n !== undefined) project.name = decode(n, tx("edge.name"));
   if (k !== undefined)
-    project.options.kerf = measure(
-      decode(k, "Grosor del disco"),
-      "Grosor del disco",
-    );
+    project.options.kerf = measure(decode(k, tx("app.kerf")), tx("app.kerf"));
   if (d !== undefined)
     project.settings.decimals = integer(
-      decode(d, "Decimales"),
-      "Decimales",
+      decode(d, tx("settings.decimals")),
+      tx("settings.decimals"),
       0,
       3,
     ) as Project["settings"]["decimals"];
-  if (t !== undefined) project.settings.trim = parseTrim(decode(t, "Saneado"));
+  if (t !== undefined)
+    project.settings.trim = parseTrim(decode(t, tx("summary.trim")));
   if (ms !== undefined)
     project.settings.maxStages = integer(
-      decode(ms, "Máximo de etapas"),
-      "Máximo de etapas",
+      decode(ms, tx("settings.stages")),
+      tx("settings.stages"),
       1,
       255,
     );

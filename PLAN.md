@@ -235,7 +235,7 @@ Copiar link legible) · `IA` · alternar tema (claro/oscuro/sistema) · ⚙ Ajus
 **Progreso**: tarjeta flotante "Mejorando el esquema · 36 %", "Última mejora hace 15 s",
 "Longitud total de corte: 1369.4 → 1289.1", barra, botón "Usar este esquema".
 
-**Ajustes** (modal, captura 9): Idioma (solo Español por ahora), Decimales, Orden de
+**Ajustes** (modal, captura 9): Idioma (español, inglés, portugués, francés y alemán), Decimales, Orden de
 las dimensiones, Prioridad de optimización (menor desperdicio / menos etapas), Máximo
 de etapas, Dimensión mínima de recorte, Saneado de bordes (4 lados), Tiempo de cálculo.
 

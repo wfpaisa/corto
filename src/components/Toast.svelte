@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n/index.svelte";
   import Icon from "./Icon.svelte";
 
   let {
@@ -18,12 +19,12 @@
   <span role={error ? "alert" : "status"}>{message}</span>
   {#if undo}
     <span aria-hidden="true">·</span>
-    <button type="button" class="undo" onclick={undo}>Deshacer</button>
+    <button type="button" class="undo" onclick={undo}>{t("toast.undo")}</button>
   {/if}
   <button
     type="button"
     class="close"
-    aria-label="Cerrar aviso"
+    aria-label={t("toast.close")}
     onclick={dismiss}
   >
     <Icon name="cancel-01" size={16} />

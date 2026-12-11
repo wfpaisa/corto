@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { inline, t, tn } from "$lib/i18n/index.svelte";
   import { downloadCsv, downloadExcel, readTableFile } from "$lib/excel";
   import type { Snippet } from "svelte";
   import Icon from "../Icon.svelte";
@@ -51,12 +52,9 @@
     try {
       const rows = await readTableFile(file);
       const added = load(rows, replace);
-      notify(added === 1 ? "Se cargó 1 fila." : `Se cargaron ${added} filas.`);
+      notify(tn("table.loaded", added));
     } catch {
-      notify(
-        "No se pudo cargar la lista. Revisa las columnas y el formato del archivo.",
-        true,
-      );
+      notify(t("table.loadFailed"), true);
     } finally {
       busy = false;
     }
@@ -67,16 +65,16 @@
       const text = await navigator.clipboard.readText();
       if (text) paste(text);
     } catch {
-      notify("Selecciona una celda y pega con Ctrl+V o ⌘V.", true);
+      notify(t("table.pasteHint"), true);
     }
   }
 
   async function copyClipboard() {
     try {
       await navigator.clipboard.writeText(copy());
-      notify("Lista copiada al portapapeles.");
+      notify(t("table.copied"));
     } catch {
-      notify("Selecciona las celdas y copia con Ctrl+C o ⌘C.", true);
+      notify(t("table.copyHint"), true);
     }
   }
 
@@ -84,7 +82,7 @@
     try {
       await downloadExcel(matrix(), label, `${filename}.xlsx`);
     } catch {
-      notify("No se pudo exportar la lista a Excel.", true);
+      notify(t("table.excelFailed"), true);
     }
   }
 </script>
@@ -95,8 +93,8 @@
     <button
       class="grid-button"
       type="button"
-      aria-label={`Menú de ${label.toLowerCase()}`}
-      title="Menú de la tabla"
+      aria-label={t("table.menuFor", { table: inline(label) })}
+      title={t("table.menu")}
       aria-expanded={open}
       onclick={toggle}
     >
@@ -113,13 +111,13 @@
       onclick={() => {
         close();
         chooseFile(true);
-      }}>Cargar lista</MenuItem
+      }}>{t("table.load")}</MenuItem
     >
     <MenuItem
       onclick={() => {
         close();
-        downloadCsv(matrix(), `lista-${filename}.csv`);
-      }}>Guardar lista</MenuItem
+        downloadCsv(matrix(), `${t("table.file.list")}-${filename}.csv`);
+      }}>{t("table.save")}</MenuItem
     >
     <MenuSeparator />
     <MenuItem
@@ -127,39 +125,39 @@
       onclick={() => {
         close();
         chooseFile(false);
-      }}>Importar desde CSV o Excel</MenuItem
+      }}>{t("table.import")}</MenuItem
     >
     <MenuItem
       onclick={() => {
         close();
         void pasteClipboard();
-      }}>Pegar del portapapeles</MenuItem
+      }}>{t("table.paste")}</MenuItem
     >
     <MenuItem
       onclick={() => {
         close();
-        downloadCsv(template(), `plantilla-${filename}.csv`);
-      }}>Descargar plantilla CSV</MenuItem
+        downloadCsv(template(), `${t("table.file.template")}-${filename}.csv`);
+      }}>{t("table.template")}</MenuItem
     >
     <MenuSeparator />
     <MenuItem
       onclick={() => {
         close();
         downloadCsv(matrix(), `${filename}.csv`);
-      }}>Exportar a CSV</MenuItem
+      }}>{t("table.exportCsv")}</MenuItem
     >
     <MenuItem
       onclick={() => {
         close();
         void exportExcel();
-      }}>Exportar a Excel</MenuItem
+      }}>{t("table.exportExcel")}</MenuItem
     >
     <MenuItem
       disabled={!count}
       onclick={() => {
         close();
         void copyClipboard();
-      }}>Copiar al portapapeles</MenuItem
+      }}>{t("table.copy")}</MenuItem
     >
     <MenuSeparator />
     <MenuItem
@@ -167,13 +165,9 @@
       disabled={!count}
       onclick={() => {
         close();
-        if (
-          window.confirm(
-            `¿Borrar todas las filas de ${label.toLowerCase()}? Puedes deshacer el cambio.`,
-          )
-        )
+        if (window.confirm(t("table.clearConfirm", { table: inline(label) })))
           clear();
-      }}>Borrar todo</MenuItem
+      }}>{t("table.clear")}</MenuItem
     >
   {/snippet}
 </Dropdown>

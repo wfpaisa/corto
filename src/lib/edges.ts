@@ -6,6 +6,7 @@ import {
   type Project,
 } from "./model";
 import type { Layout } from "./solver/adapter";
+import { t } from "./i18n/index.svelte";
 
 export type EdgeSide = keyof Panel["edges"];
 
@@ -15,27 +16,52 @@ export type EdgeSide = keyof Panel["edges"];
  * derecho recorren la longitud.
  */
 export const edgeSides = [
-  { key: "top", label: "Superior", short: "Sup", dimension: "width" },
-  { key: "left", label: "Izquierdo", short: "Izq", dimension: "length" },
-  { key: "bottom", label: "Inferior", short: "Inf", dimension: "width" },
-  { key: "right", label: "Derecho", short: "Der", dimension: "length" },
+  {
+    key: "top",
+    label: "settings.side.top",
+    short: "edge.short.top",
+    dimension: "width",
+  },
+  {
+    key: "left",
+    label: "settings.side.left",
+    short: "edge.short.left",
+    dimension: "length",
+  },
+  {
+    key: "bottom",
+    label: "settings.side.bottom",
+    short: "edge.short.bottom",
+    dimension: "width",
+  },
+  {
+    key: "right",
+    label: "settings.side.right",
+    short: "edge.short.right",
+    dimension: "length",
+  },
 ] as const;
 
 export const edgePresets = [
-  { key: "all", label: "Todos", sides: ["top", "left", "bottom", "right"] },
-  { key: "long", label: "Largos", sides: ["left", "right"] },
-  { key: "short", label: "Cortos", sides: ["top", "bottom"] },
+  {
+    key: "all",
+    label: "edge.preset.all",
+    sides: ["top", "left", "bottom", "right"],
+  },
+  { key: "long", label: "edge.preset.long", sides: ["left", "right"] },
+  { key: "short", label: "edge.preset.short", sides: ["top", "bottom"] },
 ] as const satisfies readonly {
   key: string;
-  label: string;
+  label: `edge.preset.${string}`;
   sides: readonly EdgeSide[];
 }[];
 
 export function bandColor(band: EdgeBand | undefined, fallback = 0): string {
   const index = band?.color ?? fallback;
-  const [light, dark] = edgePalette[
-    ((index % edgePalette.length) + edgePalette.length) % edgePalette.length
-  ];
+  const [light, dark] =
+    edgePalette[
+      ((index % edgePalette.length) + edgePalette.length) % edgePalette.length
+    ];
   return `light-dark(${light}, ${dark})`;
 }
 
@@ -65,15 +91,13 @@ export function edgeSummary(panel: Panel, bands: readonly EdgeBand[]): string {
   return edgeSides
     .map(
       ({ key, short }) =>
-        `${short}: ${bands.find(({ id }) => id === panel.edges[key])?.name || "—"}`,
+        `${t(short)}: ${bands.find(({ id }) => id === panel.edges[key])?.name || "—"}`,
     )
     .join(" · ");
 }
 
 export function edgeThickness(project: Project): Map<string, number> {
-  return new Map(
-    project.edgeBands.map(({ id, thickness }) => [id, thickness]),
-  );
+  return new Map(project.edgeBands.map(({ id, thickness }) => [id, thickness]));
 }
 
 /** Medida de corte: la final menos el grosor de los cantos si se pide restar. */
@@ -151,7 +175,7 @@ export function edgeUsage(project: Project, layout: Layout): EdgeUsage[] {
     return [
       {
         id: band.id,
-        name: band.name || "Canto sin nombre",
+        name: band.name || t("edge.unnamed"),
         color: colors.get(band.id)!,
         length: entry.length,
         pieces: entry.pieces,

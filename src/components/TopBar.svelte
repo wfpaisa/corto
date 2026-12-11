@@ -6,6 +6,7 @@
   import { toCompact } from "$lib/url/compact";
   import { projectBase } from "$lib/url/share";
   import { createTheme } from "$lib/theme.svelte";
+  import { i18n, t } from "$lib/i18n/index.svelte";
   import Icon from "./Icon.svelte";
   import Button from "./ui/Button.svelte";
   import Dropdown from "./ui/Dropdown.svelte";
@@ -15,9 +16,9 @@
 
   const theme = createTheme();
   const themes = [
-    { value: "light", label: "Claro", icon: "sun-03" },
-    { value: "dark", label: "Oscuro", icon: "moon-02" },
-    { value: "system", label: "Sistema", icon: "computer" },
+    { value: "light", label: "top.theme.light", icon: "sun-03" },
+    { value: "dark", label: "top.theme.dark", icon: "moon-02" },
+    { value: "system", label: "top.theme.system", icon: "computer" },
   ] as const;
 
   const themeIndex = $derived(
@@ -57,12 +58,10 @@
     if (!file) return;
     try {
       library.load(await importProjectFile(file));
-      notify("Proyecto importado");
+      notify(t("top.imported"));
     } catch (error) {
       notify(
-        error instanceof Error
-          ? error.message
-          : "No se pudo importar el proyecto.",
+        error instanceof Error ? error.message : t("top.importFailed"),
         true,
       );
     }
@@ -71,22 +70,23 @@
   function quickSave() {
     try {
       const entry = library.save(store.project);
-      notify(`«${entry.project.name}» guardado en este navegador`);
+      notify(t("top.saved", { name: entry.project.name }));
     } catch (error) {
       notify(
-        error instanceof Error ? error.message : "No se pudo guardar.",
+        error instanceof Error ? error.message : t("top.saveFailed"),
         true,
       );
     }
   }
 
-  const dateFormat = new Intl.DateTimeFormat("es", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  const dateFormat = $derived(
+    new Intl.DateTimeFormat(i18n.locale, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }),
+  );
   const saved = $derived(!library.unsaved(store.project));
-  const localTip =
-    "Los cortes se guardan solo en este navegador y se pierden si borras sus datos. Descarga un respaldo desde Mis cortes.";
+  const localTip = $derived(t("top.localTip"));
 
   function switchTo(id: string) {
     if (library.needsConfirm(store.project)) {
@@ -96,10 +96,10 @@
     const entry = library.entries.find((item) => item.id === id);
     if (id === "new") {
       library.load(createProject());
-      notify("Proyecto nuevo");
+      notify(t("top.newProject"));
     } else if (entry) {
       library.load(entry.project, entry);
-      notify(`Abierto «${entry.project.name}»`);
+      notify(t("top.opened", { name: entry.project.name }));
     }
   }
 
@@ -117,8 +117,8 @@
 
   const shareHint = $derived(
     store.result && !store.stale
-      ? "Copia el proyecto con el plano calculado"
-      : "Copia el proyecto; calcula antes para incluir el plano",
+      ? t("top.shareHint.plan")
+      : t("top.shareHint.noPlan"),
   );
 
   /** El botón confirma la copia unos segundos, además del aviso. */
@@ -138,22 +138,18 @@
       await navigator.clipboard.write([
         new ClipboardItem({ "text/plain": text }),
       ]);
-      notify(
-        layout
-          ? "Enlace copiado con el plano. Pégalo donde quieras compartirlo."
-          : "Enlace copiado. Pégalo donde quieras compartirlo.",
-      );
+      notify(layout ? t("top.copied.plan") : t("top.copied.noPlan"));
       copied = true;
       clearTimeout(copiedTimer);
       copiedTimer = setTimeout(() => (copied = false), 2000);
     } catch {
-      notify("No se pudo copiar el enlace.", true);
+      notify(t("top.copyFailed"), true);
     }
   }
 </script>
 
 {#snippet switcherItems(close: () => void)}
-  <p class="menu-heading">Cortes guardados en este navegador</p>
+  <p class="menu-heading">{t("top.switcher.heading")}</p>
   {#each library.entries.slice(0, 8) as entry (entry.id)}
     {@const isCurrent = entry.id === library.current?.id}
     <MenuItem
@@ -170,23 +166,23 @@
               size={16}
             />{/if}</span
         >{/snippet}
-      {entry.project.name || "Proyecto sin título"}
+      {entry.project.name || t("project.untitled")}
     </MenuItem>
   {:else}
-    <p class="menu-empty">Todavía no hay cortes guardados.</p>
+    <p class="menu-empty">{t("top.switcher.empty")}</p>
   {/each}
   <MenuSeparator />
   <MenuItem
     onclick={() => {
       close();
       switchTo("new");
-    }}>Nuevo proyecto</MenuItem
+    }}>{t("top.newProjectAction")}</MenuItem
   >
   <MenuItem
     onclick={() => {
       close();
       openLibrary();
-    }}>Gestionar cortes y respaldo…</MenuItem
+    }}>{t("top.switcher.manage")}</MenuItem
   >
 {/snippet}
 
@@ -195,13 +191,13 @@
     onclick={() => {
       close();
       downloadProject(store.project);
-    }}>Descargar archivo</MenuItem
+    }}>{t("top.file.download")}</MenuItem
   >
   <MenuItem
     onclick={() => {
       close();
       fileInput?.click();
-    }}>Importar archivo</MenuItem
+    }}>{t("top.file.import")}</MenuItem
   >
   <MenuSeparator />
   <MenuItem
@@ -209,7 +205,7 @@
     onclick={() => {
       close();
       print();
-    }}>Imprimir / PDF</MenuItem
+    }}>{t("top.file.print")}</MenuItem
   >
 {/snippet}
 
@@ -219,7 +215,7 @@
     onclick={() => {
       close();
       void copyLink();
-    }}>Copiar enlace</MenuItem
+    }}>{t("top.copyLink")}</MenuItem
   >
 {/snippet}
 
@@ -228,7 +224,7 @@
 <input
   type="file"
   accept=".json,application/json"
-  aria-label="Importar archivo del proyecto"
+  aria-label={t("top.file.importLabel")}
   bind:this={fileInput}
   onchange={(event) => void importFile(event.currentTarget)}
   hidden
@@ -240,8 +236,8 @@
     <span class="project-divider"></span>
     <div class="switcher">
       <Input
-        aria-label="Nombre del proyecto"
-        placeholder="Proyecto sin título"
+        aria-label={t("top.projectName")}
+        placeholder={t("project.untitled")}
         class="project-name"
         value={store.project.name}
         oninput={(event) => store.setName(event.currentTarget.value)}
@@ -252,7 +248,7 @@
           <Button
             variant="ghost"
             class="btn-icon switcher-toggle"
-            tip="Cambiar de corte"
+            tip={t("top.switcher.tip")}
             aria-expanded={open}
             onclick={toggle}
           >
@@ -271,10 +267,12 @@
       title={localTip}
       onclick={() => openLibrary()}
     >
-      <span class="state-text">{saved ? "Guardado" : "Sin guardar"}</span>
+      <span class="state-text"
+        >{saved ? t("top.state.saved") : t("top.state.unsaved")}</span
+      >
       <span class="local">
         <Icon name="alert-02" size={14} />
-        <span class="local-text">solo en este navegador</span>
+        <span class="local-text">{t("top.state.local")}</span>
       </span>
     </button>
   </div>
@@ -283,25 +281,23 @@
       variant="secondary"
       class="calculate"
       disabled={stopping}
-      tip={running
-        ? "Detener el cálculo y conservar el mejor esquema"
-        : undefined}
+      tip={running ? t("top.stopTip") : undefined}
       onclick={running ? stop : calculate}
     >
       <Icon name={running ? "stop" : "play"} size={16} />
-      {running ? "Calculando…" : "Calcular"}
+      {running ? t("top.calculating") : t("top.calculate")}
     </Button>
     <div class="desktop-actions">
       <Button
-        tip={`${library.current ? "Guardar cambios" : "Guardar en este navegador"} (Ctrl+S)`}
+        tip={`${library.current ? t("top.saveChanges") : t("top.saveHere")} (Ctrl+S)`}
         disabled={saved}
-        onclick={quickSave}>Guardar</Button
+        onclick={quickSave}>{t("top.save")}</Button
       >
       <span class="action-divider"></span>
       <Dropdown align="right">
         {#snippet trigger({ open, toggle })}
           <Button variant="ghost" aria-expanded={open} onclick={toggle}>
-            Archivo
+            {t("top.file")}
             <Icon name="arrow-down-01" size={14} />
           </Button>
         {/snippet}
@@ -317,16 +313,19 @@
       >
         {#if copied}
           <Icon name="checkmark-square-02" size={16} />
-          Copiado
+          {t("top.copiedButton")}
         {:else}
-          Copiar enlace
+          {t("top.copyLink")}
         {/if}
       </Button>
-      <Button variant="ghost" onclick={openAi}>IA</Button>
+      <Button variant="ghost" onclick={openAi}>{t("top.ai")}</Button>
       <Button
         variant="ghost"
         class="btn-icon"
-        tip={`Tema: ${currentTheme.label}. Cambiar a ${nextTheme.label.toLowerCase()}`}
+        tip={t("top.theme.tip", {
+          current: t(currentTheme.label),
+          next: t(nextTheme.label),
+        })}
         onclick={() => theme.set(nextTheme.value)}
       >
         <Icon name={currentTheme.icon} size={19} />
@@ -334,7 +333,7 @@
       <Button
         variant="ghost"
         class="btn-icon"
-        tip="Ajustes"
+        tip={t("top.settings")}
         onclick={openSettings}
       >
         <Icon name="settings-02" size={19} />
@@ -347,7 +346,7 @@
             class="btn-icon"
             variant="ghost"
             aria-expanded={open}
-            tip="Opciones del proyecto"
+            tip={t("top.projectOptions")}
             onclick={toggle}
           >
             <Icon name="more-vertical" size={22} />
@@ -359,13 +358,13 @@
             onclick={() => {
               close();
               quickSave();
-            }}>Guardar</MenuItem
+            }}>{t("top.save")}</MenuItem
           >
           <MenuItem
             onclick={() => {
               close();
               openLibrary();
-            }}>Mis cortes</MenuItem
+            }}>{t("top.library")}</MenuItem
           >
           <MenuSeparator />
           {@render fileItems(close)}
@@ -376,13 +375,13 @@
             onclick={() => {
               close();
               openAi();
-            }}>IA</MenuItem
+            }}>{t("top.ai")}</MenuItem
           >
           <MenuItem
             onclick={() => {
               close();
               openSettings();
-            }}>Ajustes</MenuItem
+            }}>{t("top.settings")}</MenuItem
           >
           <MenuSeparator />
           <MenuItem
@@ -395,7 +394,7 @@
                 name={currentTheme.icon}
                 size={17}
               />{/snippet}
-            Tema: {currentTheme.label}
+            {t("top.theme.current", { current: t(currentTheme.label) })}
           </MenuItem>
         {/snippet}
       </Dropdown>

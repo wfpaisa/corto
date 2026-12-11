@@ -83,7 +83,11 @@ export function layoutStats(
 
     for (const key of Object.keys(total) as (keyof Totals)[])
       total[key] += counts[key];
-    return summarize(counts, [{ length, width, count: 1 }], edgeUsage(project, { sheets: [sheet], unplaced: [] }));
+    return summarize(
+      counts,
+      [{ length, width, count: 1 }],
+      edgeUsage(project, { sheets: [sheet], unplaced: [] }),
+    );
   });
 
   total.unplacedCount = layout.unplaced.reduce(

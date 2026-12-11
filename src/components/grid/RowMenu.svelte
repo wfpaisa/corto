@@ -3,6 +3,7 @@
   import Dropdown from "../ui/Dropdown.svelte";
   import MenuItem from "../ui/MenuItem.svelte";
   import MenuSeparator from "../ui/MenuSeparator.svelte";
+  import { t } from "$lib/i18n/index.svelte";
 
   export type RowAction = "duplicate" | "insert" | "swap" | "delete";
   let {
@@ -16,8 +17,8 @@
     <button
       type="button"
       class="grid-button"
-      aria-label={`Acciones de la fila ${index + 1}`}
-      title="Acciones de fila"
+      aria-label={t("grid.rowActionsFor", { n: index + 1 })}
+      title={t("grid.rowActions")}
       aria-expanded={open}
       onclick={toggle}
     >
@@ -29,19 +30,19 @@
       onclick={() => {
         close();
         action("duplicate");
-      }}>Duplicar</MenuItem
+      }}>{t("row.duplicate")}</MenuItem
     >
     <MenuItem
       onclick={() => {
         close();
         action("insert");
-      }}>Insertar fila</MenuItem
+      }}>{t("row.insert")}</MenuItem
     >
     <MenuItem
       onclick={() => {
         close();
         action("swap");
-      }}>Intercambiar anchura y longitud</MenuItem
+      }}>{t("row.swap")}</MenuItem
     >
     <MenuSeparator />
     <MenuItem
@@ -49,7 +50,7 @@
       onclick={() => {
         close();
         action("delete");
-      }}>Eliminar</MenuItem
+      }}>{t("row.delete")}</MenuItem
     >
   {/snippet}
 </Dropdown>

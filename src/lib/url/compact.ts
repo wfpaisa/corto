@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.svelte";
 import { normalizeProject, type Project } from "../model";
 import type { Layout } from "../solver/adapter";
 import { decodePlan, encodePlan } from "./plan";
@@ -32,8 +33,7 @@ export async function parseCompact(hash: string): Promise<Project> {
 
 export async function readCompact(hash: string): Promise<LinkedProject> {
   const encoded = /^#?z=([A-Za-z0-9_-]+)$/.exec(hash)?.[1];
-  if (!encoded)
-    throw new Error("El enlace compacto tiene un formato inválido.");
+  if (!encoded) throw new Error(t("compact.format"));
   let value: unknown;
   try {
     const binary = atob(encoded.replaceAll("-", "+").replaceAll("_", "/"));
@@ -45,7 +45,7 @@ export async function readCompact(hash: string): Promise<LinkedProject> {
       .pipeThrough(new DecompressionStream("deflate-raw"));
     value = JSON.parse(await new Response(stream).text());
   } catch {
-    throw new Error("El enlace compacto está dañado.");
+    throw new Error(t("compact.damaged"));
   }
   const project = normalizeProject(value);
   const plan = (value as { plan?: unknown }).plan;

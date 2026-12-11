@@ -11,6 +11,7 @@
   import Button from "../ui/Button.svelte";
   import Input from "../ui/Input.svelte";
   import Modal from "../ui/Modal.svelte";
+  import { t, tn } from "$lib/i18n/index.svelte";
 
   let {
     bands,
@@ -25,16 +26,16 @@
     save: (bands: EdgeBand[]) => void;
   } = $props();
 
-  const colorNames = [
-    "Naranja",
-    "Verde azulado",
-    "Violeta",
-    "Ocre",
-    "Azul",
-    "Rosa",
-    "Oliva",
-    "Gris azulado",
-  ];
+  const colorNames = $derived([
+    t("edge.color.orange"),
+    t("edge.color.teal"),
+    t("edge.color.violet"),
+    t("edge.color.ochre"),
+    t("edge.color.blue"),
+    t("edge.color.pink"),
+    t("edge.color.olive"),
+    t("edge.color.slate"),
+  ]);
 
   type Draft = { id: string; name: string; thickness: string; color: number };
   const id = $props.id();
@@ -105,15 +106,15 @@
     );
   }
 
-  const rows = (count: number) => (count === 1 ? "1 fila" : `${count} filas`);
+  const rows = (count: number) => tn("edge.rows", count);
 </script>
 
 <Modal
   open
   onClose={close}
-  title="Cantos del proyecto"
+  title={t("edge.catalog.title")}
   icon="border-full"
-  description="Cambia nombre, grosor y color. Al borrar un canto se quita de las piezas que lo usan."
+  description={t("edge.catalog.description")}
 >
   {#if drafts.length}
     <ul class="list">
@@ -126,15 +127,17 @@
           ></span>
           <Input
             id={`${id}-name-${index}`}
-            aria-label="Nombre del canto"
-            placeholder="Nombre"
+            aria-label={t("edge.name.label")}
+            placeholder={t("edge.name")}
             aria-invalid={!draft.name.trim()}
             bind:value={draft.name}
           />
           <Input
             class="thickness"
-            aria-label={`Grosor de ${draft.name || "el canto"}`}
-            placeholder="Grosor"
+            aria-label={t("edge.thickness.label", {
+              name: draft.name || t("edge.theBand"),
+            })}
+            placeholder={t("edge.thickness")}
             inputmode="decimal"
             aria-invalid={!Number.isFinite(readNumber(draft.thickness)) ||
               readNumber(draft.thickness) < 0}
@@ -143,7 +146,9 @@
           <div
             class="colors"
             role="radiogroup"
-            aria-label={`Color de ${draft.name || "el canto"}`}
+            aria-label={t("edge.color.label", {
+              name: draft.name || t("edge.theBand"),
+            })}
           >
             {#each edgePalette.keys() as color (color)}
               <button
@@ -157,21 +162,25 @@
               ></button>
             {/each}
           </div>
-          <span class="used">{used ? rows(used) : "Sin uso"}</span>
+          <span class="used">{used ? rows(used) : t("edge.unused")}</span>
           {#if confirming === draft.id}
             <span class="confirm">
-              <span>¿Quitar de {rows(used)}?</span>
+              <span>{t("edge.confirmRemove", { rows: rows(used) })}</span>
               <Button variant="danger" onclick={() => remove(draft)}
-                >Borrar</Button
+                >{t("library.delete")}</Button
               >
-              <Button onclick={() => (confirming = undefined)}>No</Button>
+              <Button onclick={() => (confirming = undefined)}
+                >{t("common.no")}</Button
+              >
             </span>
           {:else}
             <Button
               variant="ghost"
               class="btn-icon"
-              tip="Borrar canto"
-              aria-label={`Borrar ${draft.name || "canto"}`}
+              tip={t("edge.delete")}
+              aria-label={t("edge.delete.label", {
+                name: draft.name || t("edge.band"),
+              })}
               onclick={() => remove(draft)}
               ><Icon name="cancel-01" size={16} /></Button
             >
@@ -180,14 +189,14 @@
       {/each}
     </ul>
   {:else}
-    <p class="empty">Todavía no hay cantos en el proyecto.</p>
+    <p class="empty">{t("edge.catalog.empty")}</p>
   {/if}
-  <Button onclick={add}>+ Agregar canto</Button>
+  <Button onclick={add}>+ {t("edge.add")}</Button>
 
   {#snippet footer()}
-    <Button onclick={close}>Cancelar</Button>
+    <Button onclick={close}>{t("common.cancel")}</Button>
     <Button variant="secondary" disabled={!canSave} onclick={submit}
-      >Guardar</Button
+      >{t("top.save")}</Button
     >
   {/snippet}
 </Modal>

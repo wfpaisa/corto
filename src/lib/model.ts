@@ -1,3 +1,4 @@
+import { t } from "./i18n/index.svelte";
 export type Grain = "none" | "length" | "width";
 export type EdgeId = string | null;
 export type NumericField = "length" | "width" | "qty";
@@ -75,7 +76,7 @@ export function newId(): string {
 export function createProject(): Project {
   return {
     v: 1,
-    name: "Proyecto sin título",
+    name: t("project.untitled"),
     panels: [],
     stock: [],
     edgeBands: [],
@@ -206,15 +207,11 @@ function normalizeRows<T extends Stock>(
 
 export function normalizeProject(value: unknown): Project {
   const source = record(value);
-  if (!source)
-    throw new Error("El archivo o enlace debe contener un proyecto de Corto.");
+  if (!source) throw new Error(t("model.notProject"));
   if (source.v !== undefined) {
     const version = readNumber(source.v);
-    if (version > 1)
-      throw new Error(
-        `La versión ${version} del proyecto requiere una versión más reciente de Corto.`,
-      );
-    if (version !== 1) throw new Error("La versión del proyecto no es válida.");
+    if (version > 1) throw new Error(t("model.newerVersion", { version }));
+    if (version !== 1) throw new Error(t("model.badVersion"));
   }
 
   const project = createProject();
@@ -226,9 +223,12 @@ export function normalizeProject(value: unknown): Project {
     id: bandId(band.id),
     name: string(band.name),
     thickness: nonnegative(band.thickness),
-    color: Number.isInteger(band.color) && Number(band.color) >= 0 && Number(band.color) < edgePalette.length
-      ? Number(band.color)
-      : index % edgePalette.length,
+    color:
+      Number.isInteger(band.color) &&
+      Number(band.color) >= 0 &&
+      Number(band.color) < edgePalette.length
+        ? Number(band.color)
+        : index % edgePalette.length,
   }));
   const bandIds = new Set(project.edgeBands.map(({ id }) => id));
   const edgeId = (id: unknown) =>
@@ -282,7 +282,8 @@ export function normalizeProject(value: unknown): Project {
     timeLimitSec: timeLimitSec || project.settings.timeLimitSec,
     edgeDeduct: boolean(settings?.edgeDeduct, false),
     edgeOverhang: nonnegative(settings?.edgeOverhang),
-    unitsPerMeter: nonnegative(settings?.unitsPerMeter) || project.settings.unitsPerMeter,
+    unitsPerMeter:
+      nonnegative(settings?.unitsPerMeter) || project.settings.unitsPerMeter,
   };
   return project;
 }

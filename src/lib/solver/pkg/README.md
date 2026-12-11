@@ -2,7 +2,7 @@
 
 Basado en [gdrr-2bp](https://github.com/JeroenGar/gdrr-2bp), revisión `d5dc571`. La copia conserva la [licencia MIT original](LICENSE-gdrr).
 
-Jeroen Gardeyn y Tony Wauters (2022). *A goal-driven ruin and recreate heuristic for the 2D variable-sized bin packing problem with guillotine constraints*. European Journal of Operational Research, 301(2), 432–444. [DOI 10.1016/j.ejor.2021.11.031](https://doi.org/10.1016/j.ejor.2021.11.031).
+Jeroen Gardeyn y Tony Wauters (2022). _A goal-driven ruin and recreate heuristic for the 2D variable-sized bin packing problem with guillotine constraints_. European Journal of Operational Research, 301(2), 432–444. [DOI 10.1016/j.ejor.2021.11.031](https://doi.org/10.1016/j.ejor.2021.11.031).
 
 ## Cambios
 
@@ -19,6 +19,6 @@ Ejecuta `pnpm build:wasm` desde la raíz de Corto para regenerar el paquete web.
 Se eligió `opt-level = "s"`. Los dos perfiles se midieron en Node con la instancia de las capturas y la semilla 42. La tasa es la mediana de siete intervalos de 300 ms después de 150 ms de calentamiento por muestra.
 
 | Perfil | Tamaño del WASM | Iteraciones/s |
-| --- | ---: | ---: |
-| `s` | 210 048 bytes | 132 000 |
-| `z` | 196 425 bytes | 119 000 |
+| ------ | --------------: | ------------: |
+| `s`    |   210 048 bytes |       132 000 |
+| `z`    |   196 425 bytes |       119 000 |

@@ -14,6 +14,7 @@
   import Input from "../ui/Input.svelte";
   import Modal from "../ui/Modal.svelte";
   import Select from "../ui/Select.svelte";
+  import { formatNumber, inline, t } from "$lib/i18n/index.svelte";
 
   let {
     panel,
@@ -57,7 +58,10 @@
   const canCreate = $derived(
     !!name.trim() && Number.isFinite(parsedThickness) && parsedThickness >= 0,
   );
-  const dimensionName = { length: "longitud", width: "anchura" } as const;
+  const dimensionName = {
+    length: "column.length",
+    width: "column.width",
+  } as const;
 
   async function focusSide(side: EdgeSide) {
     focused = side;
@@ -150,11 +154,11 @@
 <Modal
   open
   onClose={close}
-  title={group ? `Canteado de ${group} filas` : "Canteado"}
+  title={group
+    ? t("edgeModal.groupTitle", { n: group })
+    : t("app.option.edging")}
   icon="border-full"
-  description={group
-    ? "Solo los lados que cambies se aplican a todas las filas seleccionadas; el resto queda como estaba en cada una."
-    : undefined}
+  description={group ? t("edgeModal.groupDescription") : undefined}
 >
   <div class="head">
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (Vista previa navegable con flechas para elegir lado.) -->
@@ -162,7 +166,7 @@
       class="preview"
       role="group"
       tabindex="0"
-      aria-label="Vista previa del canteado. Usa las flechas para elegir un lado y Enter para editarlo."
+      aria-label={t("edgeModal.preview")}
       onkeydown={previewKeys}
     >
       <EdgePreview
@@ -182,31 +186,36 @@
       >
       {#if panel.label}<span>{panel.label}</span>{/if}
       {#if group}
-        <span class="muted">Vista de la primera fila</span>
+        <span class="muted">{t("edgeModal.firstRow")}</span>
       {:else if position}
-        <span class="muted">Panel {position.index + 1} de {position.count}</span
+        <span class="muted"
+          >{t("edgeModal.position", {
+            index: position.index + 1,
+            count: position.count,
+          })}</span
         >
       {/if}
     </div>
   </div>
 
-  <div class="presets" role="group" aria-label="Aplicar canto rápido">
+  <div class="presets" role="group" aria-label={t("edgeModal.quick")}>
     <Select
       id={`${id}-preset`}
-      aria-label="Canto para los atajos"
+      aria-label={t("edgeModal.quickBand")}
       value={preset}
       onchange={(event) => (preset = event.currentTarget.value)}
     >
       {#each all as band (band.id)}
         <option value={band.id}>{band.name}</option>
       {:else}
-        <option value="">Sin cantos</option>
+        <option value="">{t("edgeModal.noBands")}</option>
       {/each}
     </Select>
     {#each edgePresets as { key, label, sides } (key)}
-      <Button disabled={!preset} onclick={() => apply(sides)}>{label}</Button>
+      <Button disabled={!preset} onclick={() => apply(sides)}>{t(label)}</Button
+      >
     {/each}
-    <Button onclick={() => apply("none")}>Ninguno</Button>
+    <Button onclick={() => apply("none")}>{t("edgeModal.none")}</Button>
   </div>
 
   <div class="sides">
@@ -217,25 +226,25 @@
             class="dot"
             style:background={edges[key] ? colors.get(edges[key]) : undefined}
           ></span>
-          {label}
+          {t(label)}
           <small
-            >{cellValue(panel, dimension) || "—"} ({dimensionName[
-              dimension
-            ]})</small
+            >{cellValue(panel, dimension) || "—"} ({inline(
+              t(dimensionName[dimension]),
+            )})</small
           >
         </label>
         {#if adding === key}
           <div class="inline">
             <Input
               id={`${id}-${key}-name`}
-              placeholder="Nombre"
-              aria-label="Nombre del canto nuevo"
+              placeholder={t("edge.name")}
+              aria-label={t("edgeModal.newName")}
               bind:value={name}
               onkeydown={inlineKeys}
             />
             <Input
-              placeholder="Grosor"
-              aria-label="Grosor del canto nuevo"
+              placeholder={t("edge.thickness")}
+              aria-label={t("edgeModal.newThickness")}
               inputmode="decimal"
               bind:value={thickness}
               onkeydown={inlineKeys}
@@ -243,12 +252,14 @@
             <Button
               class="btn-icon"
               variant="secondary"
-              tip="Crear canto"
+              tip={t("edgeModal.create")}
               disabled={!canCreate}
               onclick={confirmAdding}>✓</Button
             >
-            <Button class="btn-icon" tip="Cancelar" onclick={cancelAdding}
-              >✕</Button
+            <Button
+              class="btn-icon"
+              tip={t("common.cancel")}
+              onclick={cancelAdding}>✕</Button
             >
           </div>
         {:else}
@@ -262,15 +273,15 @@
                 touch(key);
               }}
             >
-              <option value="">Ninguno</option>
+              <option value="">{t("edgeModal.none")}</option>
               {#each all as band (band.id)}
                 <option value={band.id}
-                  >{band.name} · {band.thickness.toLocaleString("es")}</option
+                  >{band.name} · {formatNumber(band.thickness)}</option
                 >
               {/each}
             </Select>
             <Button
-              tip={`Crear canto para el lado ${label.toLowerCase()}`}
+              tip={t("edgeModal.createFor", { side: inline(t(label)) })}
               class="btn-icon"
               onclick={() => void startAdding(key)}>+</Button
             >
@@ -284,20 +295,20 @@
     {#if !group && position && position.count > 1}
       <Button
         disabled={!!adding || position.index === 0}
-        onclick={() => snapshot(-1)}>Anterior</Button
+        onclick={() => snapshot(-1)}>{t("common.previous")}</Button
       >
       <Button
         disabled={!!adding || position.index >= position.count - 1}
-        onclick={() => snapshot(1)}>Siguiente</Button
+        onclick={() => snapshot(1)}>{t("common.next")}</Button
       >
       <span class="spacer"></span>
     {/if}
-    <Button onclick={close}>Cancelar</Button>
+    <Button onclick={close}>{t("common.cancel")}</Button>
     <Button
       variant="secondary"
       disabled={!!adding || (!!group && !touched.length && !added.length)}
       onclick={() => snapshot()}
-      >{group ? `Aplicar a ${group} filas` : "Guardar"}</Button
+      >{group ? t("edgeModal.applyGroup", { n: group }) : t("top.save")}</Button
     >
   {/snippet}
 </Modal>

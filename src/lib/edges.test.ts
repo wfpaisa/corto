@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  createBand,
-  cuttingDimensions,
-  edgeUsage,
-  viewSides,
-} from "./edges";
+import { createBand, cuttingDimensions, edgeUsage, viewSides } from "./edges";
 import { createProject, type Panel } from "./model";
 import { parseReadable, toReadable } from "./url/readable";
 

@@ -13,6 +13,7 @@
   import type { PlacedPanel, Rect, SheetLayout } from "$lib/solver/adapter";
   import { type boardView, viewCut, viewRect } from "$lib/viewTransform";
   import { edgeSides, viewSides } from "$lib/edges";
+  import { t } from "$lib/i18n/index.svelte";
 
   let {
     sheet,
@@ -328,13 +329,13 @@
 <figure class="sheet" data-sheet={index}>
   <figcaption style:font-size={`${fontPx}px`}>
     <span
-      >Tablero {displayIndex + 1}{#if stock.label}
+      >{t("sheet.title", { n: displayIndex + 1 })}{#if stock.label}
         · {stock.label}{/if}{#if stock.material}
         · {stock.material}{/if}</span
     >
     {#if count > 1}<span
         class="count"
-        aria-label={`${count} tableros con este esquema`}>×{count}</span
+        aria-label={t("sheet.repeat", { n: count })}>×{count}</span
       >{/if}
   </figcaption>
   <!-- El clic no enfoca piezas ni sobrantes: algunos navegadores dibujan un
@@ -342,7 +343,7 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <svg
     onmousedown={(event) => event.preventDefault()}
-    aria-label={`Plano del tablero ${displayIndex + 1}`}
+    aria-label={t("sheet.label", { n: displayIndex + 1 })}
     {width}
     height={boardHeightPx}
     viewBox={`${-pad} ${-pad} ${boardWidth + pad + gutter} ${boardHeight + pad + gutter}`}
@@ -383,7 +384,7 @@
     <!-- Fondo liso: la cuadrícula del plano queda fuera del tablero. -->
     <rect class="board-base" width={boardWidth} height={boardHeight} />
     {#each offcuts as [offcut, rect] (offcut)}
-      {@const name = `${offcut.waste ? "Desperdicio" : "Sobrante"} · ${formatDimensions(offcut.width, offcut.height)}`}
+      {@const name = `${offcut.waste ? t("sheet.waste") : t("sheet.offcut")} · ${formatDimensions(offcut.width, offcut.height)}`}
       {@const inspectable = select && !guiding && hasHiddenMeasures(offcut)}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (Los sobrantes con cotas ocultas tienen un botón para revelarlas.) -->
       <g
@@ -572,7 +573,7 @@
         class:vertical
         class:active={cut === activeCut}
         data-active-cut={cut === activeCut ? "" : undefined}
-        aria-label={`Corte ${cut.n}`}
+        aria-label={t("sheet.cut", { n: cut.n })}
       >
         <path
           d={`M${start.x} ${start.y} ${vertical ? "v" : "h"} ${cut.length}`}

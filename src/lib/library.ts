@@ -1,3 +1,4 @@
+import { t } from "./i18n/index.svelte";
 import { newId, normalizeProject, type Project } from "./model";
 import type { Plan } from "./url/plan";
 
@@ -129,7 +130,7 @@ export function mergeBackup(
   try {
     value = JSON.parse(text);
   } catch {
-    throw new Error("El respaldo no contiene JSON válido.");
+    throw new Error(t("backup.badJson"));
   }
   const source = value as Partial<LibraryFile> | null;
   const incoming =
@@ -142,8 +143,7 @@ export function mergeBackup(
             project: normalizeProject(value),
           },
         ];
-  if (!incoming.length)
-    throw new Error("El respaldo no tiene cortes que se puedan leer.");
+  if (!incoming.length) throw new Error(t("backup.empty"));
 
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   let added = 0;

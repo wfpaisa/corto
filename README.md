@@ -22,6 +22,8 @@ resultado en PDF. El proyecto y el cálculo se quedan en el navegador.
 - Guarda tus proyectos en _Mis cortes_, cada uno con su plano calculado.
 - _Copiar enlace_ copia una URL con todo el proyecto y su plano: quien la abre
   ve exactamente el mismo resultado.
+- Está en español, inglés, portugués, francés y alemán. Usa el idioma del
+  navegador y se puede cambiar en _Ajustes_.
 
 <p>
   <img src="docs/capturas/escritorio-oscuro.png" alt="Plano de corte en tema oscuro con la numeración de cortes" width="68%" />

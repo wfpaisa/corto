@@ -5,12 +5,15 @@
 
   let {
     title,
+    name = title,
     icon,
     count,
     actions,
     children,
   }: {
     title: string;
+    /** Clave con la que se recuerda si está abierta; no cambia con el idioma. */
+    name?: string;
     icon: string;
     count?: number;
     actions?: Snippet;
@@ -20,8 +23,8 @@
 
 <div class="section">
   <details
-    open={prefs.folds[title] ?? true}
-    ontoggle={(event) => (prefs.folds[title] = event.currentTarget.open)}
+    open={prefs.folds[name] ?? true}
+    ontoggle={(event) => (prefs.folds[name] = event.currentTarget.open)}
     class:has-actions={actions}
   >
     <summary>

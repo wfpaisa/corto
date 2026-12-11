@@ -5,6 +5,7 @@ import type {
   Rect,
   SheetLayout,
 } from "./solver/adapter";
+import { t } from "./i18n/index.svelte";
 
 export interface Cut {
   n: number;
@@ -19,8 +20,9 @@ export interface Cut {
 }
 
 export function cutDescription(cut: Cut, format: (value: number) => string) {
-  const direction = cut.axis === "x" ? "a lo ancho" : "a lo largo";
-  return `Corte ${direction} a ${format(cut.at)}`;
+  return t(cut.axis === "x" ? "cut.across" : "cut.along", {
+    at: format(cut.at),
+  });
 }
 
 export function sheetCuts(sheet: SheetLayout, sheetIndex: number): Cut[] {

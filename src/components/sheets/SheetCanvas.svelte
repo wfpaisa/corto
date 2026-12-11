@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n/index.svelte";
   import { prefs } from "$lib/prefs.svelte";
   import { tick, untrack } from "svelte";
   import { SvelteMap } from "svelte/reactivity";
@@ -459,7 +460,7 @@
   class:guiding={store.ui.guiding}
   onscroll={reportVisibleSheet}
   role="region"
-  aria-label="Vista de tableros"
+  aria-label={t("canvas.label")}
   tabindex={sheets.length ? 0 : undefined}
   onpointerdown={pointerDown}
   onpointermove={pointerMove}
@@ -475,7 +476,7 @@
 >
   {#if layout?.unplaced.length}
     <div class="unplaced">
-      <h3><Icon name="alert-02" size={17} /> Piezas no colocadas</h3>
+      <h3><Icon name="alert-02" size={17} /> {t("canvas.unplaced")}</h3>
       <ul>
         {#each layout.unplaced as { panelId, count } (panelId)}
           {@const panel = panels.get(panelId)?.panel}
@@ -496,8 +497,8 @@
   {#if !layout}
     <div class="empty">
       <div class="board-outline" aria-hidden="true"></div>
-      <h3>Sin plano de corte</h3>
-      <p>Agrega paneles y tableros en stock. Luego pulsa Calcular.</p>
+      <h3>{t("canvas.empty.title")}</h3>
+      <p>{t("canvas.empty.text")}</p>
     </div>
   {:else}
     <div class="sheets">

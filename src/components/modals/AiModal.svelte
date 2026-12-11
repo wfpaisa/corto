@@ -1,6 +1,7 @@
 <script lang="ts">
   import contextTemplate from "virtual:corto-context";
   import { store } from "$lib/store.svelte";
+  import { t } from "$lib/i18n/index.svelte";
   import { projectBase, readableLink } from "$lib/url/share";
   import { openProjectLink } from "$lib/url/sync.svelte";
   import Button from "../ui/Button.svelte";
@@ -25,13 +26,11 @@
       try {
         await navigator.clipboard.writeText(value);
       } catch {
-        throw new Error(
-          "No se pudo copiar. Revisa el permiso del portapapeles.",
-        );
+        throw new Error(t("ai.clipboardDenied"));
       }
       status = message;
     } catch (problem) {
-      error = problem instanceof Error ? problem.message : "No se pudo copiar.";
+      error = problem instanceof Error ? problem.message : t("ai.copyFailed");
     }
   }
 
@@ -45,42 +44,33 @@
       await openProjectLink(link);
       close();
     } catch (problem) {
-      error =
-        problem instanceof Error
-          ? problem.message
-          : "No se pudo abrir el enlace.";
+      error = problem instanceof Error ? problem.message : t("ai.openFailed");
     } finally {
       opening = false;
     }
   }
 </script>
 
-<Modal open onClose={close} title="IA" width="modal-panel-width-lg">
-  <p>
-    Comparte este contexto para pedir a una IA que prepare un proyecto de Corto.
-  </p>
-  <p>
-    Abre aquí el enlace que te entregue para revisar las piezas y calcular el
-    plano.
-  </p>
+<Modal open onClose={close} title={t("top.ai")} width="modal-panel-width-lg">
+  <p>{t("ai.intro")}</p>
+  <p>{t("ai.intro2")}</p>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (Permite desplazar el contexto con el teclado.) -->
-  <pre tabindex="0" aria-label="Contexto para IA">{context}</pre>
+  <pre tabindex="0" aria-label={t("ai.contextLabel")}>{context}</pre>
   <div class="copy-actions">
-    <Button onclick={() => copy(() => context, "Contexto copiado")}
-      >Copiar contexto para IA</Button
+    <Button onclick={() => copy(() => context, t("ai.contextCopied"))}
+      >{t("ai.copyContext")}</Button
     >
-    <Button
-      onclick={() => copy(() => contextLink, "Enlace al contexto copiado")}
-      >Copiar enlace al contexto</Button
+    <Button onclick={() => copy(() => contextLink, t("ai.contextLinkCopied"))}
+      >{t("ai.copyContextLink")}</Button
     >
     <Button
       onclick={() =>
-        copy(() => readableLink(store.project), "Enlace del proyecto copiado")}
-      >Copiar link legible del proyecto actual</Button
+        copy(() => readableLink(store.project), t("ai.readableCopied"))}
+      >{t("ai.copyReadable")}</Button
     >
   </div>
   <form onsubmit={open}>
-    <label for={id}>Pega aquí el enlace que te dio la IA</label>
+    <label for={id}>{t("ai.pasteLabel")}</label>
     <div class="link-field">
       <Input
         {id}
@@ -92,7 +82,7 @@
       <Button
         type="submit"
         variant="secondary"
-        disabled={!link.trim() || opening}>Abrir</Button
+        disabled={!link.trim() || opening}>{t("library.open")}</Button
       >
     </div>
   </form>

@@ -5,6 +5,7 @@
   import type { layoutStats, ResultStats } from "$lib/stats";
   import Icon from "../Icon.svelte";
   import Select from "../ui/Select.svelte";
+  import { formatNumber, t, tn } from "$lib/i18n/index.svelte";
 
   let {
     stats,
@@ -23,13 +24,20 @@
   } = $props();
 
   const titleId = $props.id();
+  /** Los valores se guardan en las preferencias; el texto se traduce. */
   const tabs = ["Total", "Tablero", "Ajustes"] as const;
+  const tabNames = {
+    Total: "summary.tab.total",
+    Tablero: "summary.tab.sheet",
+    Ajustes: "summary.tab.settings",
+  } as const;
   // Al imprimir se muestra siempre el total.
   // svelte-ignore state_referenced_locally
   let tab = $state<(typeof tabs)[number]>(print ? "Total" : prefs.summaryTab);
   $effect(() => {
     if (!print) prefs.summaryTab = tab;
   });
+  const trimSides = ["top", "right", "bottom", "left"] as const;
   const format = $derived(measurementFormat(settings));
 
   const activeStats = $derived(
@@ -50,7 +58,7 @@
 {#snippet metrics(value: ResultStats)}
   <dl>
     <div>
-      <dt>Tableros usados</dt>
+      <dt>{t("summary.boards")}</dt>
       <dd>
         {#each value.boards as { length, width, count } (length + "×" + width)}
           <span>{format.dimensions(length, width)} ×{count}</span>
@@ -60,25 +68,25 @@
       </dd>
     </div>
     {@render metric(
-      "Área de piezas",
+      t("summary.panelArea"),
       format.number(value.panelArea),
       value.panelPercent,
     )}
     {@render metric(
-      "Área de sobrantes",
+      t("summary.offcutArea"),
       format.number(value.offcutArea),
       value.offcutPercent,
     )}
-    {@render metric("Cortes", value.cutCount)}
-    {@render metric("Longitud de corte", format.number(value.cutLength))}
-    {@render metric("Paneles colocados", value.panelCount)}
-    {@render metric("Sobrantes", value.offcutCount)}
+    {@render metric(t("summary.cuts"), value.cutCount)}
+    {@render metric(t("summary.cutLength"), format.number(value.cutLength))}
+    {@render metric(t("summary.placed"), value.panelCount)}
+    {@render metric(t("summary.offcuts"), value.offcutCount)}
     {#if value.unplacedCount}
-      {@render metric("Piezas no colocadas", value.unplacedCount)}
+      {@render metric(t("canvas.unplaced"), value.unplacedCount)}
     {/if}
   </dl>
   {#if value.edging.length}
-    <h3>Longitud de canto</h3>
+    <h3>{t("summary.edging")}</h3>
     <dl class="edging">
       {#each value.edging as band (band.id)}
         <div>
@@ -89,11 +97,9 @@
           <dd>
             {format.number(band.total)}
             <small
-              >{(band.total / project.settings.unitsPerMeter).toLocaleString(
-                "es",
-                { maximumFractionDigits: 2 },
-              )} m · {band.pieces}
-              {band.pieces === 1 ? "tramo" : "tramos"}</small
+              >{formatNumber(band.total / project.settings.unitsPerMeter, {
+                maximumFractionDigits: 2,
+              })} m · {tn("summary.strips", band.pieces)}</small
             >
           </dd>
         </div>
@@ -105,51 +111,50 @@
 <section aria-labelledby={titleId}>
   <header>
     <Icon name="chart-bar-line" size={18} />
-    <h2 id={titleId}>Resumen</h2>
+    <h2 id={titleId}>{t("summary.title")}</h2>
   </header>
   {#if print}
     {#if stats}{@render metrics(stats.total)}{/if}
   {:else}
-    <div class="tabs" role="group" aria-label="Vistas del resumen">
+    <div class="tabs" role="group" aria-label={t("summary.views")}>
       {#each tabs as name (name)}
         <button
           type="button"
           aria-pressed={tab === name}
-          onclick={() => (tab = name)}>{name}</button
+          onclick={() => (tab = name)}>{t(tabNames[name])}</button
         >
       {/each}
     </div>
 
     {#if tab === "Ajustes"}
       <dl>
-        {@render metric(
-          "Grosor del disco",
-          format.number(project.options.kerf),
-        )}
+        {@render metric(t("app.kerf"), format.number(project.options.kerf))}
         <div>
-          <dt>Saneado</dt>
+          <dt>{t("summary.trim")}</dt>
           <dd class="trim">
-            <span>Superior {format.number(project.settings.trim.top)}</span>
-            <span>Derecho {format.number(project.settings.trim.right)}</span>
-            <span>Inferior {format.number(project.settings.trim.bottom)}</span>
-            <span>Izquierdo {format.number(project.settings.trim.left)}</span>
+            {#each trimSides as side (side)}
+              <span
+                >{t(`settings.side.${side}`)}
+                {format.number(project.settings.trim[side])}</span
+              >
+            {/each}
           </dd>
         </div>
         {@render metric(
-          "Prioridad",
+          t("summary.priority"),
           project.settings.priority === "waste"
-            ? "Menor desperdicio"
-            : "Menos etapas de corte",
+            ? t("settings.priority.waste")
+            : t("settings.priority.stages"),
         )}
         {@render metric(
-          "Máximo de etapas",
+          t("settings.stages"),
           project.settings.maxStages ??
             (project.settings.priority === "stages"
-              ? "3 (automático)"
-              : "Sin límite"),
+              ? t("summary.stagesAuto")
+              : t("settings.stages.none")),
         )}
         {@render metric(
-          "Tiempo de cálculo",
+          t("summary.time"),
           format.number(project.settings.timeLimitSec) + " s",
         )}
       </dl>
@@ -157,14 +162,14 @@
       {#if tab === "Tablero" && stats?.sheets.length}
         <div class="sheet-select">
           <Select
-            aria-label="Tablero del resumen"
+            aria-label={t("summary.sheet")}
             value={String(sheetIndex)}
             onchange={(event) =>
               selectSheet?.(Number(event.currentTarget.value))}
           >
             {#each stats.sheets as sheet, index (index)}
               <option value={String(index)}
-                >Tablero {index + 1} · {format.dimensions(
+                >{t("sheet.title", { n: index + 1 })} · {format.dimensions(
                   sheet.boards[0].length,
                   sheet.boards[0].width,
                 )}</option
@@ -176,7 +181,7 @@
       {#if activeStats}
         {@render metrics(activeStats)}
       {:else}
-        <p>{stats ? "No se usaron tableros" : "Sin resultados calculados"}</p>
+        <p>{stats ? t("summary.noBoards") : t("summary.noResults")}</p>
       {/if}
     {/if}
   {/if}

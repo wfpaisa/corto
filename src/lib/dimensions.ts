@@ -1,3 +1,4 @@
+import { i18n } from "./i18n/index.svelte";
 import type { Project } from "./model";
 
 export function orderDimensions<T>(
@@ -11,7 +12,7 @@ export function orderDimensions<T>(
 export function measurementFormat(
   settings: Pick<Project["settings"], "decimals" | "dimOrder">,
 ) {
-  const number = new Intl.NumberFormat("es", {
+  const number = new Intl.NumberFormat(i18n.locale, {
     maximumFractionDigits: settings.decimals,
   }).format;
   return {

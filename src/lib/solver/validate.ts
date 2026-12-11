@@ -54,9 +54,15 @@ export function validate(
       if (required !== null && required !== panel.rotated) {
         errors.push(`${name}: la pieza ${original.id} no respeta la veta.`);
       }
-      const size = cuttingDimensions(original, project.settings.edgeDeduct, thickness);
+      const size = cuttingDimensions(
+        original,
+        project.settings.edgeDeduct,
+        thickness,
+      );
       if (size.length <= 0 || size.width <= 0) {
-        errors.push(`${name}: la pieza ${original.id} queda sin longitud o anchura de corte.`);
+        errors.push(
+          `${name}: la pieza ${original.id} queda sin longitud o anchura de corte.`,
+        );
         continue;
       }
       const length = scale(size.length) / factor;

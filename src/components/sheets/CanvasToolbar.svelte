@@ -2,6 +2,7 @@
   import type { ViewPreference } from "$lib/viewTransform";
   import Icon from "../Icon.svelte";
   import Button from "../ui/Button.svelte";
+  import { t } from "$lib/i18n/index.svelte";
 
   let {
     locked = $bindable(false),
@@ -33,18 +34,18 @@
     clear: () => void;
   } = $props();
 
-  const orientationNames: Record<ViewPreference, string> = {
-    auto: "automática",
-    horizontal: "horizontal",
-    vertical: "vertical",
-  };
+  const orientationNames = {
+    auto: "toolbar.orientation.auto",
+    horizontal: "toolbar.orientation.horizontal",
+    vertical: "toolbar.orientation.vertical",
+  } as const satisfies Record<ViewPreference, string>;
 </script>
 
-<div class="toolbar" role="group" aria-label="Herramientas del plano">
+<div class="toolbar" role="group" aria-label={t("toolbar.label")}>
   <Button
     variant="ghost"
     class="btn-icon"
-    tip="Bloquear edición"
+    tip={t("toolbar.lock")}
     aria-pressed={locked}
     onclick={() => (locked = !locked)}
   >
@@ -54,7 +55,7 @@
     <Button
       variant="ghost"
       class="btn-icon"
-      tip="Alejar"
+      tip={t("toolbar.zoomOut")}
       disabled={!hasLayout || zoom <= minZoom}
       onclick={() => adjustZoom(1 / 1.25)}
       ><Icon name="zoom-out" size={18} /></Button
@@ -62,22 +63,24 @@
     <Button
       variant="ghost"
       class="btn-icon"
-      tip="Acercar"
+      tip={t("toolbar.zoomIn")}
       disabled={!hasLayout || zoom >= 8}
       onclick={() => adjustZoom(1.25)}><Icon name="zoom-in" size={18} /></Button
     >
     <Button
       variant="ghost"
       class="btn-icon"
-      tip="Ajustar al ancho"
+      tip={t("toolbar.fit")}
       disabled={!hasLayout}
       onclick={fit}><Icon name="square-arrow-left-right" size={18} /></Button
     >
     <Button
       variant="ghost"
       class="btn-icon"
-      aria-label="Girar plano"
-      tip={`Orientación: ${orientationNames[orientation]}`}
+      aria-label={t("toolbar.rotate")}
+      tip={t("toolbar.orientation", {
+        value: t(orientationNames[orientation]),
+      })}
       onclick={rotate}><Icon name="rotate-cw-square" size={18} /></Button
     >
   </div>
@@ -85,8 +88,8 @@
     <Button
       variant="ghost"
       class="btn-icon"
-      tip="Reducir tamaño de texto"
-      aria-label="A− Reducir tamaño de texto"
+      tip={t("toolbar.textSmaller")}
+      aria-label={`A− ${t("toolbar.textSmaller")}`}
       disabled={!hasLayout || textScale <= 0.8}
       onclick={() =>
         (textScale = Math.max(8, Math.round(textScale * 10) - 1) / 10)}
@@ -95,8 +98,8 @@
     <Button
       variant="ghost"
       class="btn-icon"
-      tip="Aumentar tamaño de texto"
-      aria-label="A+ Aumentar tamaño de texto"
+      tip={t("toolbar.textLarger")}
+      aria-label={`A+ ${t("toolbar.textLarger")}`}
       disabled={!hasLayout || textScale >= 1.8}
       onclick={() =>
         (textScale = Math.min(18, Math.round(textScale * 10) + 1) / 10)}
@@ -107,7 +110,7 @@
     <Button
       variant="ghost"
       class="btn-icon"
-      tip="Colores por pieza"
+      tip={t("toolbar.colors")}
       aria-pressed={colors}
       onclick={() => (colors = !colors)}
       ><Icon name="palette" size={18} /></Button
@@ -115,7 +118,7 @@
     <Button
       variant="ghost"
       class="btn-icon"
-      tip="Cotas"
+      tip={t("toolbar.dimensions")}
       aria-pressed={dimensions}
       onclick={() => (dimensions = !dimensions)}
       ><Icon name="ruler" size={18} /></Button
@@ -123,7 +126,7 @@
     <Button
       variant="ghost"
       class="btn-icon"
-      tip="Numeración de cortes"
+      tip={t("toolbar.numbers")}
       aria-pressed={numbers}
       onclick={() => (numbers = !numbers)}
       ><Icon name="sorting-one-9" size={18} /></Button
@@ -133,7 +136,7 @@
     <Button
       variant="ghost"
       class="btn-icon"
-      tip="Limpiar resultado"
+      tip={t("toolbar.clear")}
       disabled={!hasLayout}
       onclick={clear}><Icon name="eraser" size={18} /></Button
     >

@@ -1,3 +1,4 @@
+import { i18n, t, type Locale } from "../i18n/index.svelte";
 import type { Project } from "../model";
 import { cutLength, type Layout } from "./adapter";
 
@@ -10,7 +11,13 @@ export interface SolverProgress {
 export type SolverOutcome = "completed" | "stopped" | "cancelled";
 
 export type SolverCommand =
-  | { type: "start"; project: Project; randomSeed?: number }
+  | {
+      type: "start";
+      project: Project;
+      randomSeed?: number;
+      /** Idioma de los mensajes de error del worker. */
+      locale: Locale;
+    }
   | { type: "stop" }
   | { type: "cancel" };
 
@@ -40,7 +47,10 @@ export function layoutScore(project: Project, layout: Layout): number[] {
   );
   return [
     layout.unplaced.reduce((sum, { count }) => sum + count, 0),
-    layout.sheets.reduce((sum, sheet) => sum + (area.get(sheet.stockId) ?? 0), 0),
+    layout.sheets.reduce(
+      (sum, sheet) => sum + (area.get(sheet.stockId) ?? 0),
+      0,
+    ),
     cutLength(layout),
   ];
 }
@@ -80,8 +90,7 @@ export function solve(
   options: SolverOptions = {},
 ): SolverRun {
   const count = workerCount();
-  const baseSeed =
-    options.randomSeed ?? Math.floor(Math.random() * 0x7fffffff);
+  const baseSeed = options.randomSeed ?? Math.floor(Math.random() * 0x7fffffff);
   const workers: Worker[] = [];
   const running = new Set<number>();
   const outcomes: SolverOutcome[] = [];
@@ -164,13 +173,11 @@ export function solve(
       }
     };
     worker.onerror = (event) => {
-      errors.push(
-        new Error(event.message || "No se pudo ejecutar el solver."),
-      );
+      errors.push(new Error(event.message || t("solver.runFailed")));
       settle(index);
     };
     worker.onmessageerror = () => {
-      errors.push(new Error("No se pudo leer el resultado del solver."));
+      errors.push(new Error(t("solver.readFailed")));
       settle(index);
     };
     try {
@@ -178,6 +185,7 @@ export function solve(
         type: "start",
         project: input,
         randomSeed: (baseSeed + index * 7919) % 0x7fffffff,
+        locale: i18n.locale,
       } satisfies SolverCommand);
     } catch (error) {
       close();

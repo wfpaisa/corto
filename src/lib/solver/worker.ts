@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 
+import { i18n, t } from "../i18n/index.svelte";
 import { cutLength, fromSolverSolution, toSolverGroups } from "./adapter";
 import type { Layout } from "./adapter";
 import type { SolverCommand, SolverMessage, SolverOutcome } from "./client";
@@ -25,7 +26,9 @@ scope.onmessage = ({ data }: MessageEvent<SolverCommand>) => {
 async function run({
   project,
   randomSeed,
+  locale,
 }: Extract<SolverCommand, { type: "start" }>) {
+  i18n.locale = locale;
   const solvers: (Solver | undefined)[] = [];
   try {
     const groups = toSolverGroups(project, randomSeed);
@@ -35,9 +38,7 @@ async function run({
     );
     const budget = project.settings.timeLimitSec * 1000;
     if (!Number.isFinite(budget) || budget < 0) {
-      throw new Error(
-        "El tiempo de cálculo debe ser un número finito no negativo.",
-      );
+      throw new Error(t("solver.badTime"));
     }
 
     let published = false;
@@ -111,10 +112,7 @@ async function run({
     else
       send({
         type: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "No se pudo calcular el esquema de corte.",
+        message: error instanceof Error ? error.message : t("solver.failed"),
       });
   } finally {
     for (const solver of solvers) solver?.free();

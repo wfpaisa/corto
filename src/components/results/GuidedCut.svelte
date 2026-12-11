@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, tn } from "$lib/i18n/index.svelte";
   import { cutDescription, type Cut } from "$lib/cuts";
   import { measurementFormat } from "$lib/dimensions";
   import type { Project } from "$lib/model";
@@ -68,9 +69,10 @@
 
 <div class="intro">
   <p>
-    Corte guiado · {cuts.length}
-    {cuts.length === 1 ? "corte" : "cortes"} · {sheetCount}
-    {sheetCount === 1 ? "tablero" : "tableros"}
+    {t("guided.title")} · {tn("guided.cuts", cuts.length)} · {tn(
+      "library.sheets",
+      sheetCount,
+    )}
   </p>
   <Button
     size="sm"
@@ -79,32 +81,36 @@
     onclick={start}
   >
     <Icon name="play" size={14} />
-    {store.ui.guidedStep > 0 ? "Continuar" : "Empezar"}
+    {store.ui.guidedStep > 0 ? t("guided.continue") : t("guided.start")}
   </Button>
 </div>
 
 {#if store.ui.guiding && cut}
-  <section class="guided-controls" use:portal aria-label="Corte guiado">
+  <section class="guided-controls" use:portal aria-label={t("guided.title")}>
     <div aria-live="polite">
-      <p class="sheet-number">Tablero {cut.sheetIndex + 1}</p>
+      <p class="sheet-number">
+        {t("sheet.title", { n: cut.sheetIndex + 1 })}
+      </p>
       <h2>
-        Corte {store.ui.guidedStep + 1} de {cuts.length} · Panel {format.dimensions(
-          cut.panel.w,
-          cut.panel.h,
-        )} · {cutDescription(cut, format.number)}
+        {t("guided.step", {
+          n: store.ui.guidedStep + 1,
+          total: cuts.length,
+          panel: format.dimensions(cut.panel.w, cut.panel.h),
+        })} · {cutDescription(cut, format.number)}
       </h2>
     </div>
     <div class="actions">
       <Button
         disabled={store.ui.guidedStep === 0}
-        onclick={() => go(store.ui.guidedStep - 1)}>Anterior</Button
+        onclick={() => go(store.ui.guidedStep - 1)}
+        >{t("common.previous")}</Button
       >
       <Button
         variant="secondary"
         disabled={store.ui.guidedStep === cuts.length - 1}
-        onclick={() => go(store.ui.guidedStep + 1)}>Siguiente</Button
+        onclick={() => go(store.ui.guidedStep + 1)}>{t("common.next")}</Button
       >
-      <Button variant="ghost" onclick={exit}>Salir</Button>
+      <Button variant="ghost" onclick={exit}>{t("guided.exit")}</Button>
     </div>
   </section>
 {/if}

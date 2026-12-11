@@ -5,6 +5,7 @@
   import type { Rect } from "$lib/solver/adapter";
   import Icon from "../Icon.svelte";
   import GuidedCut from "./GuidedCut.svelte";
+  import { inline, t } from "$lib/i18n/index.svelte";
 
   let {
     cuts,
@@ -43,7 +44,7 @@
 <section aria-labelledby={titleId}>
   <header>
     <Icon name="scissor" size={18} />
-    <h2 id={titleId}>Secuencia de cortes</h2>
+    <h2 id={titleId}>{t("sequence.title")}</h2>
   </header>
   {#if !print}<GuidedCut
       {cuts}
@@ -57,15 +58,17 @@
       <thead>
         <tr>
           <th scope="col">#</th>
-          <th scope="col">Panel</th>
-          <th scope="col">Corte</th>
-          <th scope="col">Resultado</th>
+          <th scope="col">{t("sequence.panel")}</th>
+          <th scope="col">{t("sequence.cut")}</th>
+          <th scope="col">{t("app.view.results")}</th>
         </tr>
       </thead>
       {#each groups as group, sheetIndex (sheetIndex)}
         <tbody>
           <tr class="board"
-            ><th scope="rowgroup" colspan="4">Tablero {sheetIndex + 1}</th></tr
+            ><th scope="rowgroup" colspan="4">
+              {t("sheet.title", { n: sheetIndex + 1 })}
+            </th></tr
           >
           {#each group as { cut, index } (cut.n)}
             <tr
@@ -78,7 +81,10 @@
                 {:else}
                   <button
                     type="button"
-                    aria-label={`Resaltar corte ${cut.n} del tablero ${sheetIndex + 1}`}
+                    aria-label={t("sequence.highlight", {
+                      cut: cut.n,
+                      sheet: sheetIndex + 1,
+                    })}
                     aria-pressed={cut === selected}
                     onclick={(event) => {
                       event.stopPropagation();
@@ -97,7 +103,8 @@
                 {/each}
                 {#if cut.offcut}
                   <small
-                    >sobrante {format.dimensions(
+                    >{inline(t("sheet.offcut"))}
+                    {format.dimensions(
                       cut.offcut.width,
                       cut.offcut.height,
                     )}</small
@@ -107,13 +114,14 @@
             </tr>
           {:else}
             <tr
-              ><td colspan="4" class="empty">Sin cortes en este tablero</td></tr
+              ><td colspan="4" class="empty">{t("sequence.noCutsSheet")}</td
+              ></tr
             >
           {/each}
         </tbody>
       {:else}
         <tbody
-          ><tr><td colspan="4" class="empty">Sin cortes calculados</td></tr
+          ><tr><td colspan="4" class="empty">{t("sequence.noCuts")}</td></tr
           ></tbody
         >
       {/each}

@@ -1,3 +1,4 @@
+import { t } from "./i18n/index.svelte";
 import { createProject, normalizeProject, type Project } from "./model";
 
 export const PROJECT_KEY = "corto:project";
@@ -21,7 +22,7 @@ function parseProjectJson(text: string): Project {
   try {
     value = JSON.parse(text);
   } catch {
-    throw new Error("El archivo del proyecto no contiene JSON válido.");
+    throw new Error(t("file.badJson"));
   }
   return normalizeProject(value);
 }

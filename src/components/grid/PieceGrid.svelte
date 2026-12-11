@@ -27,6 +27,7 @@
     type Cell,
   } from "$lib/grid/selection";
   import FoldSection from "../FoldSection.svelte";
+  import { i18n, t } from "$lib/i18n/index.svelte";
   import Icon from "../Icon.svelte";
   import EdgeCatalogModal from "../modals/EdgeCatalogModal.svelte";
   import EdgeModal from "../modals/EdgeModal.svelte";
@@ -106,7 +107,7 @@
           .map(({ material }) => material)
           .filter((material) => material.trim()),
       ),
-    ].sort((a, b) => a.localeCompare(b, "es")),
+    ].sort((a, b) => a.localeCompare(b, i18n.locale)),
   );
   const count = $derived(
     rows.reduce((total, row) => total + (row.enabled ? row.qty : 0), 0),
@@ -218,9 +219,7 @@
       void focusCell(at);
     } catch (error) {
       notify(
-        error instanceof Error
-          ? error.message
-          : "No se pudo pegar la selección.",
+        error instanceof Error ? error.message : t("grid.pasteFailed"),
         true,
       );
     }
@@ -413,7 +412,7 @@
   }
 
   function load(matrix: string[][], replace: boolean) {
-    if (locked) throw new Error("Desbloquea las tablas para cargar filas.");
+    if (locked) throw new Error(t("grid.unlockToLoad"));
     const data = readList(
       matrix,
       columns,
@@ -421,7 +420,7 @@
       store.project.edgeBands,
       newId,
     );
-    if (!data.rows.length) throw new Error("No hay filas para cargar.");
+    if (!data.rows.length) throw new Error(t("grid.noRows"));
     update(replace ? data.rows : [...rows, ...data.rows], data.bands);
     return data.rows.length;
   }
@@ -493,7 +492,7 @@
         ),
         [...store.project.edgeBands, ...added],
       );
-      notify(`Canteado aplicado a ${group.size} filas.`);
+      notify(t("grid.edgesApplied", { n: group.size }));
     } else if (!locked && panel) {
       const changed =
         added.length ||
@@ -526,7 +525,12 @@
   onpointercancel={() => (selecting = false)}
 />
 
-<FoldSection {title} {icon} {count}>
+<FoldSection
+  {title}
+  name={table === "panels" ? "Paneles" : "Tableros en stock"}
+  {icon}
+  {count}
+>
   {#snippet actions()}
     {#if !locked}<TableMenu
         label={title}
@@ -536,7 +540,7 @@
         {load}
         matrix={() =>
           listMatrix(rows, store.project.edgeBands, table === "panels")}
-        template={() => [columns.map(({ label }) => label)]}
+        template={() => [columns.map(({ label }) => t(label))]}
         copy={() =>
           toTsv(
             rows,
@@ -564,14 +568,14 @@
                 if (first) openEdges(first);
               }}
               >{count > 1
-                ? `Cantear ${count} filas seleccionadas`
-                : "Cantear fila seleccionada"}</MenuItem
+                ? t("grid.edgeRows", { n: count })
+                : t("grid.edgeRow")}</MenuItem
             >
             <MenuItem
               onclick={() => {
                 close();
                 catalogOpen = true;
-              }}>Cantos del proyecto…</MenuItem
+              }}>{t("grid.edgeCatalog")}</MenuItem
             >
           {/if}
         {/snippet}
@@ -600,7 +604,7 @@
               role="columnheader"
               scope="col"
               aria-colindex={col + 1}
-              class:numeric={column.numeric}>{column.label}</th
+              class:numeric={column.numeric}>{t(column.label)}</th
             >
           {/each}
           <th
@@ -609,7 +613,7 @@
             aria-colindex={columns.length + 1}
             class="actions-heading"
           >
-            <span class="visually-hidden">Acciones de fila</span>
+            <span class="visually-hidden">{t("grid.rowActions")}</span>
           </th>
         </tr>
       </thead>
@@ -657,7 +661,7 @@
                 aria-selected={inRange(selected, at)}
                 aria-invalid={error ? true : undefined}
                 tabindex={matches(active, at) ? 0 : -1}
-                title={error ?? (row ? String(value) : "Agregar fila")}
+                title={error ?? (row ? String(value) : t("grid.addRow"))}
                 class:numeric={column.numeric}
                 class:invalid={error}
                 class:editing
@@ -686,7 +690,7 @@
                     bind:value={editor.text}
                     inputmode={column.numeric ? "decimal" : "text"}
                     list={column.key === "material" ? listId : undefined}
-                    aria-label={column.label}
+                    aria-label={t(column.label)}
                     autocomplete="off"
                     onkeydown={editorKeys}
                     onblur={() => finishEdit(true)}
@@ -708,8 +712,8 @@
                     <button
                       type="button"
                       class="grid-button"
-                      title={`Canteado · ${edgeSummary(row as Panel, store.project.edgeBands)}`}
-                      aria-label={`Editar canteado de la fila ${index + 1}. ${edgeSummary(row as Panel, store.project.edgeBands)}`}
+                      title={`${t("app.option.edging")} · ${edgeSummary(row as Panel, store.project.edgeBands)}`}
+                      aria-label={`${t("grid.editEdges", { n: index + 1 })} ${edgeSummary(row as Panel, store.project.edgeBands)}`}
                       onclick={(event) =>
                         openEdges(row.id, event.currentTarget)}
                     >
@@ -726,8 +730,8 @@
                     <button
                       type="button"
                       class="grid-button"
-                      title={grainLabels[row.grain]}
-                      aria-label={`${grainLabels[row.grain]}. Cambiar veta de la fila ${index + 1}`}
+                      title={t(grainLabels[row.grain])}
+                      aria-label={`${t(grainLabels[row.grain])}. ${t("grid.changeGrain", { n: index + 1 })}`}
                       onclick={() =>
                         update(
                           rows.map((item) =>
@@ -743,8 +747,8 @@
                   <button
                     type="button"
                     class="grid-button"
-                    title={row.enabled ? "Habilitada" : "Deshabilitada"}
-                    aria-label={`Habilitar fila ${index + 1}`}
+                    title={row.enabled ? t("list.enabled") : t("grid.disabled")}
+                    aria-label={t("grid.enableRow", { n: index + 1 })}
                     aria-pressed={row.enabled}
                     onclick={() =>
                       update(
@@ -768,9 +772,9 @@
                     type="button"
                     class="grid-button handle"
                     draggable="true"
-                    aria-label={`Reordenar fila ${index + 1}`}
+                    aria-label={t("grid.reorderRow", { n: index + 1 })}
                     aria-keyshortcuts="ArrowUp ArrowDown"
-                    title="Arrastrar o usar las flechas para reordenar"
+                    title={t("grid.reorderTip")}
                     onkeydown={(event) => {
                       if (event.key !== "ArrowUp" && event.key !== "ArrowDown")
                         return;

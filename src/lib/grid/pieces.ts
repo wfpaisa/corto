@@ -4,6 +4,7 @@ import {
   type Panel,
   type Stock,
 } from "../model";
+import { t, type MessageKey } from "../i18n/index.svelte";
 import { stringifyDelimited } from "./delimited";
 import type { Cell, Range } from "./selection";
 
@@ -11,16 +12,17 @@ export type PieceField = NumericField | "material" | "label";
 
 export interface Column {
   key: PieceField;
-  label: string;
+  /** Clave del encabezado; se traduce con `t`. */
+  label: MessageKey & `column.${string}`;
   numeric?: boolean;
 }
 
 export const pieceColumns: readonly Column[] = [
-  { key: "length", label: "Longitud", numeric: true },
-  { key: "width", label: "Anchura", numeric: true },
-  { key: "qty", label: "Cant.", numeric: true },
-  { key: "material", label: "Material" },
-  { key: "label", label: "Etiqueta" },
+  { key: "length", label: "column.length", numeric: true },
+  { key: "width", label: "column.width", numeric: true },
+  { key: "qty", label: "column.qty", numeric: true },
+  { key: "material", label: "column.material" },
+  { key: "label", label: "column.label" },
 ];
 
 export interface GridColumns<T extends Stock> {
@@ -64,11 +66,10 @@ export function cellError(
 ): string | undefined {
   if (key === "material" || key === "label") return;
   const number = readNumber(value);
-  if (String(value).trim() === "") return "Escribe un valor.";
-  if (!Number.isFinite(number) || number <= 0)
-    return "Escribe un número mayor que cero.";
+  if (String(value).trim() === "") return t("cell.empty");
+  if (!Number.isFinite(number) || number <= 0) return t("cell.positive");
   if (key === "qty" && (!Number.isInteger(number) || number > 0xffffffff)) {
-    return "Escribe un entero entre 1 y 4294967295.";
+    return t("cell.integer");
   }
 }
 

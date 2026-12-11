@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n, t } from "$lib/i18n/index.svelte";
   import type { SolverProgress } from "$lib/solver/client";
   import Icon from "../Icon.svelte";
   import Button from "../ui/Button.svelte";
@@ -22,28 +23,32 @@
   const pct = $derived(Math.floor(progress.pct));
   const seconds = $derived(Math.floor(progress.sinceImprovementMs / 1000));
   const format = $derived(
-    new Intl.NumberFormat("es", { maximumFractionDigits: decimals }),
+    new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: decimals }),
   );
 </script>
 
-<section class="progress-card" aria-label="Progreso del cálculo">
+<section class="progress-card" aria-label={t("progress.label")}>
   <h2>
-    <Icon name="layout-01" size={17} /> Mejorando el esquema
+    <Icon name="layout-01" size={17} />
+    {t("progress.title")}
     <span>· {pct} %</span>
   </h2>
-  <progress aria-label="Progreso del cálculo" max="100" value={pct}></progress>
+  <progress aria-label={t("progress.label")} max="100" value={pct}></progress>
   {#if initialLength !== undefined}
-    <p>Última mejora hace {seconds} s</p>
+    <p>{t("progress.lastImprovement", { s: seconds })}</p>
     <p>
-      Longitud total de corte: {format.format(initialLength)} → {format.format(
-        progress.cutLength,
-      )}
+      {t("progress.length", {
+        from: format.format(initialLength),
+        to: format.format(progress.cutLength),
+      })}
     </p>
   {/if}
   <div class="actions">
-    <Button size="sm" variant="ghost" onclick={calculate}>Recalcular</Button>
+    <Button size="sm" variant="ghost" onclick={calculate}
+      >{t("app.recalculate")}</Button
+    >
     <Button size="sm" variant="secondary" disabled={stopping} onclick={stop}>
-      Usar este esquema
+      {t("progress.use")}
     </Button>
   </div>
 </section>

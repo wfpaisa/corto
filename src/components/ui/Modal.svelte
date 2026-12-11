@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n/index.svelte";
   import type { Snippet } from "svelte";
 
   import { cx } from "$lib/cx";
@@ -60,7 +61,7 @@
   >
     <button
       type="button"
-      aria-label="Cerrar"
+      aria-label={t("common.close")}
       tabindex="-1"
       onclick={onClose}
       class="plane-backdrop"
@@ -92,7 +93,7 @@
           type="button"
           class="btn-icon sm btn-rounded"
           onclick={onClose}
-          aria-label="Cerrar"
+          aria-label={t("common.close")}
         >
           <Icon name="cancel-01" size={15} />
         </button>
