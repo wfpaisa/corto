@@ -1,10 +1,12 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import type { ViewPreference } from "$lib/viewTransform";
   import Icon from "../Icon.svelte";
   import Button from "../ui/Button.svelte";
   import { t } from "$lib/i18n/index.svelte";
 
   let {
+    title,
     locked = $bindable(false),
     colors = $bindable(true),
     dimensions = $bindable(true),
@@ -19,6 +21,8 @@
     fit,
     clear,
   }: {
+    /** Encabezado de la tarjeta; comparte fila con los botones para ahorrar alto. */
+    title?: Snippet;
     locked: boolean;
     colors: boolean;
     dimensions: boolean;
@@ -42,6 +46,9 @@
 </script>
 
 <div class="toolbar" role="group" aria-label={t("toolbar.label")}>
+  {#if title}
+    <div class="title">{@render title()}</div>
+  {/if}
   <Button
     variant="ghost"
     class="btn-icon"
@@ -154,6 +161,21 @@
     overflow-x: auto;
     padding: var(--sp-4);
     border-bottom: 1px solid var(--border);
+  }
+  .title {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--sp-8);
+    padding-inline: var(--sp-8) var(--sp-12);
+    white-space: nowrap;
+  }
+  .title :global(i) {
+    color: var(--accent-soft-text);
+  }
+  .title :global(h2) {
+    font-size: var(--text-sm);
+    font-weight: 700;
   }
   .tools {
     gap: 2px;

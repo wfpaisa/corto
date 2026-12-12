@@ -344,6 +344,11 @@
   <WelcomeModal close={() => (prefs.welcomed = true)} />
 {/if}
 
+{#snippet title()}
+  <Icon name="layout-01" size={18} />
+  <h2 id="drawing-title">{t("app.drawing")}</h2>
+{/snippet}
+
 {#snippet staleNotice()}
   <div class="stale" role="status">
     <span>{t("app.stale")}</span>
@@ -465,12 +470,9 @@
   ></div>
 
   <section class="drawing card" id="drawing" aria-labelledby="drawing-title">
-    <div class="card-heading">
-      <Icon name="layout-01" size={18} />
-      <h2 id="drawing-title">{t("app.drawing")}</h2>
-    </div>
     {#if store.stale}{@render staleNotice()}{/if}
     <SheetCanvas
+      {title}
       layout={result?.layout ?? null}
       {fitRequest}
       project={result?.project ?? store.project}

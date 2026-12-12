@@ -14,12 +14,14 @@
     resolveOrientation,
     type ViewPreference,
   } from "$lib/viewTransform";
+  import type { Snippet } from "svelte";
   import Icon from "../Icon.svelte";
   import CanvasToolbar from "./CanvasToolbar.svelte";
   import SheetView from "./SheetView.svelte";
   import { bandColors } from "$lib/edges";
 
   let {
+    title,
     layout,
     fitRequest,
     project,
@@ -31,6 +33,7 @@
     clear,
     select,
   }: {
+    title?: Snippet;
     layout: Layout | null;
     fitRequest: number;
     project: Project;
@@ -478,6 +481,7 @@
 </script>
 
 <CanvasToolbar
+  {title}
   bind:locked
   bind:colors
   bind:dimensions
