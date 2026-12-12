@@ -727,12 +727,32 @@
       min-height: 44px;
     }
 
+    /* Dos filas si no cabe: marca y acciones arriba, nombre del proyecto debajo. */
+    .top-bar {
+      flex-wrap: wrap;
+    }
+
     .project {
-      gap: var(--sp-8);
+      display: contents;
+    }
+
+    .project-divider {
+      display: none;
     }
 
     .actions {
+      order: 1;
+      margin-inline-start: auto;
       gap: var(--sp-4);
+    }
+
+    .switcher {
+      order: 2;
+      flex: 1 1 10rem;
+    }
+
+    .save-state {
+      order: 2;
     }
 
     h1 {

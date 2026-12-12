@@ -519,7 +519,11 @@
   onpointerleave={(event) => {
     if (!viewport.hasPointerCapture(event.pointerId)) pointerUp(event);
   }}
-  onlostpointercapture={pointerUp}
+  onlostpointercapture={(event) => {
+    // En táctil el dedo nace capturado por la pieza; al pasar la captura al
+    // visor, ese aviso sube hasta aquí y no debe contar como soltar el dedo.
+    if (event.target === viewport) pointerUp(event);
+  }}
   onclickcapture={(event) => {
     if (gesture && event.detail) event.stopPropagation();
   }}

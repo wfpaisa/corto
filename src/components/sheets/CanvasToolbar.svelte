@@ -198,12 +198,25 @@
     font-weight: 700;
   }
   @media (width < 768px) {
+    /* Una sola fila que se desplaza; la barra inferior ya dice que es el plano. */
     .toolbar {
-      flex-wrap: wrap;
+      position: relative;
+      scrollbar-width: none;
+    }
+    .toolbar::-webkit-scrollbar {
+      display: none;
+    }
+    .title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      padding: 0;
     }
     .toolbar :global(.btn-icon) {
-      width: 44px;
-      min-height: 44px;
+      width: 40px;
+      min-height: 40px;
     }
   }
 </style>

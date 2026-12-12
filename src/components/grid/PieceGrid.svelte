@@ -1020,7 +1020,6 @@
     padding: 0 var(--sp-8);
     background: var(--bg-level2);
     cursor: cell;
-    scroll-margin-inline-start: 5.5rem;
   }
   td.numeric {
     min-width: 3rem;
@@ -1230,13 +1229,6 @@
       border-block-end: 1px solid var(--border);
       content: "";
       pointer-events: none;
-    }
-    td:first-child,
-    th:first-child {
-      position: sticky;
-      inset-inline-start: 0;
-      z-index: 1;
-      scroll-margin-inline-start: 0;
     }
     .editing input {
       font-size: 16px;
