@@ -70,6 +70,7 @@ export const pt: Messages = {
   "top.save": "Salvar",
   "top.ai": "IA",
   "top.settings": "Ajustes",
+  "top.repo": "Código-fonte · v{version}",
   "top.projectOptions": "Opções do projeto",
   "top.library": "Meus cortes",
   "welcome.title": "Bem-vindo ao Corto",

@@ -71,6 +71,7 @@ export const de: Messages = {
   "top.save": "Speichern",
   "top.ai": "KI",
   "top.settings": "Einstellungen",
+  "top.repo": "Quellcode · v{version}",
   "top.projectOptions": "Projektoptionen",
   "top.library": "Meine Zuschnitte",
   "welcome.title": "Willkommen bei Corto",

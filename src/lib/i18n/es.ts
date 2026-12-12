@@ -81,6 +81,7 @@ export const es = {
   "top.save": "Guardar",
   "top.ai": "IA",
   "top.settings": "Ajustes",
+  "top.repo": "Código fuente · v{version}",
   "top.projectOptions": "Opciones del proyecto",
   "top.library": "Mis cortes",
   // Bienvenida

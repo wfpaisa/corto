@@ -70,6 +70,7 @@ export const en: Messages = {
   "top.save": "Save",
   "top.ai": "AI",
   "top.settings": "Settings",
+  "top.repo": "Source code · v{version}",
   "top.projectOptions": "Project options",
   "top.library": "My cut lists",
   "welcome.title": "Welcome to Corto",

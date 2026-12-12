@@ -71,6 +71,7 @@ export const fr: Messages = {
   "top.save": "Enregistrer",
   "top.ai": "IA",
   "top.settings": "Réglages",
+  "top.repo": "Code source · v{version}",
   "top.projectOptions": "Options du projet",
   "top.library": "Mes découpes",
   "welcome.title": "Bienvenue dans Corto",

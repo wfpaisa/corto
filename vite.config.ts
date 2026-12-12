@@ -46,10 +46,15 @@ function aiContext(publicUrl: string | undefined): Plugin {
   };
 }
 
+const { version } = JSON.parse(
+  readFileSync(new URL("./package.json", import.meta.url), "utf8"),
+) as { version: string };
+
 export default defineConfig(({ mode }) => {
   const publicUrl = loadEnv(mode, process.cwd(), "CORTO_").CORTO_PUBLIC_URL;
   return {
     base: publicUrl ? new URL(publicUrl.replace(/\/+$/, "") + "/").href : "/",
+    define: { __APP_VERSION__: JSON.stringify(version) },
     plugins: [svelte(), aiContext(publicUrl)],
     resolve: {
       alias: { $lib: fileURLToPath(new URL("./src/lib", import.meta.url)) },

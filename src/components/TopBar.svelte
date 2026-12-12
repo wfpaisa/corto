@@ -14,6 +14,9 @@
   import MenuItem from "./ui/MenuItem.svelte";
   import MenuSeparator from "./ui/MenuSeparator.svelte";
 
+  const REPO_URL = "https://github.com/wfpaisa/corto";
+  const repoTip = $derived(t("top.repo", { version: __APP_VERSION__ }));
+
   const theme = createTheme();
   const themes = [
     { value: "light", label: "top.theme.light", icon: "sun-03" },
@@ -374,6 +377,20 @@
         {/if}
       </Button>
       <Button variant="ghost" onclick={openAi}>{t("top.ai")}</Button>
+      <a
+        class="btn btn-ghost btn-icon repo-link"
+        href={REPO_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={repoTip}
+        aria-label={repoTip}
+      >
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+          <path
+            d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49 0-.24-.01-.89-.01-1.74-2.78.62-3.37-1.37-3.37-1.37-.45-1.19-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.86.09-.67.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85 0 1.7.12 2.5.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.03 10.03 0 0 0 22 12.25C22 6.58 17.52 2 12 2Z"
+          />
+        </svg>
+      </a>
       <Button
         variant="ghost"
         class="btn-icon"
@@ -438,6 +455,24 @@
               openSettings();
             }}>{t("top.settings")}</MenuItem
           >
+          <MenuItem
+            onclick={() => {
+              close();
+              window.open(REPO_URL, "_blank", "noopener,noreferrer");
+            }}
+          >
+            {#snippet icon()}<svg
+                class="repo-icon"
+                viewBox="0 0 24 24"
+                width="17"
+                height="17"
+                aria-hidden="true"
+                ><path
+                  d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49 0-.24-.01-.89-.01-1.74-2.78.62-3.37-1.37-3.37-1.37-.45-1.19-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.86.09-.67.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85 0 1.7.12 2.5.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.03 10.03 0 0 0 22 12.25C22 6.58 17.52 2 12 2Z"
+                /></svg
+              >{/snippet}
+            {repoTip}
+          </MenuItem>
           <MenuSeparator />
           <MenuItem
             onclick={() => {
@@ -516,6 +551,13 @@
   .history {
     display: flex;
     align-items: center;
+  }
+  .repo-link {
+    text-decoration: none;
+  }
+  .repo-link svg,
+  .repo-icon {
+    fill: currentColor;
   }
   .history svg {
     fill: none;
