@@ -90,6 +90,18 @@
   });
   const minZoom = $derived(minBoardWidth / fitBoardWidth);
   const currentZoom = $derived(Math.max(minZoom, zoom));
+  /**
+   * Cuadrícula adaptable: el paso fino se mantiene entre 10 y 50 px multiplicando o
+   * dividiendo por 5, y sus líneas aparecen poco a poco. Al cruzar el límite, las
+   * líneas finas pasan a ser las gruesas con la misma intensidad, sin saltos.
+   */
+  const gridStep = $derived.by(() => {
+    let step = 12 * currentZoom;
+    while (step < 10) step *= 5;
+    while (step >= 50) step /= 5;
+    return step;
+  });
+  const gridFade = $derived(Math.log(gridStep / 10) / Math.log(5));
   const format = $derived(measurementFormat(settings));
   const edgeColors = $derived(
     project.options.edging ? bandColors(project.edgeBands) : undefined,
@@ -253,6 +265,39 @@
         : "smooth",
     });
   }
+
+  const selectedStock = $derived(
+    store.selection?.table === "stock" ? store.selection.rowId : undefined,
+  );
+
+  /** Al elegir una fila de stock, si ninguno de sus tableros está a la vista, lleva el plano al primero. */
+  $effect(() => {
+    if (!selectedStock) return;
+    untrack(() =>
+      requestAnimationFrame(() => {
+        if (!viewport || store.ui.guiding) return;
+        const sheets = [
+          ...viewport.querySelectorAll<HTMLElement>(".sheet.stock-selected"),
+        ];
+        if (!sheets.length) return;
+        const view = viewport.getBoundingClientRect();
+        const visible = sheets.some((sheet) => {
+          const rect = sheet.getBoundingClientRect();
+          const shown =
+            Math.min(rect.bottom, view.bottom) - Math.max(rect.top, view.top);
+          return shown >= Math.min(rect.height, view.height) / 2;
+        });
+        if (visible) return;
+        const rect = sheets[0].getBoundingClientRect();
+        viewport.scrollTo({
+          top: viewport.scrollTop + rect.top - view.top - 16,
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "auto"
+            : "smooth",
+        });
+      }),
+    );
+  });
 
   $effect(() => {
     const id = selectedId;
@@ -453,7 +498,8 @@
   class="viewport"
   class:has-sheets={sheets.length}
   class:dragging
-  style:--grid-step={`${12 * currentZoom}px`}
+  style:--grid-step={`${gridStep}px`}
+  style:--grid-fade={gridFade.toFixed(3)}
   bind:this={viewport}
   bind:clientWidth={viewportWidth}
   bind:clientHeight={viewportHeight}
@@ -514,6 +560,8 @@
           {sheet}
           {stock}
           {board}
+          material={project.options.materials}
+          stockSelected={stock.id === selectedStock}
           {index}
           {displayIndex}
           count={indices.length}
@@ -568,13 +616,18 @@
     scrollbar-gutter: stable;
     padding: var(--sp-16);
     --grid-major-step: calc(var(--grid-step) * 5);
+    --grid-minor: color-mix(
+      in srgb,
+      var(--bp-grid-major) calc(var(--grid-fade) * 100%),
+      transparent
+    );
     color: var(--bp-ink);
     background-color: var(--bp-bg);
     background-image:
       linear-gradient(var(--bp-grid-major) 1px, transparent 1px),
       linear-gradient(90deg, var(--bp-grid-major) 1px, transparent 1px),
-      linear-gradient(var(--bp-grid-minor) 1px, transparent 1px),
-      linear-gradient(90deg, var(--bp-grid-minor) 1px, transparent 1px),
+      linear-gradient(var(--grid-minor) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px),
       radial-gradient(ellipse at 45% 36%, var(--bp-bg-center), var(--bp-bg));
     background-size:
       var(--grid-major-step) var(--grid-major-step),

@@ -103,6 +103,33 @@
     }
   }
 
+  /** Ctrl+Z fuera de los campos de texto, que conservan su propio deshacer. */
+  function historyShortcut(event: KeyboardEvent) {
+    if (
+      event.defaultPrevented ||
+      !(event.ctrlKey || event.metaKey) ||
+      event.altKey
+    )
+      return;
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      target.closest("input, textarea, select, [contenteditable]")
+    )
+      return;
+    const key = event.key.toLowerCase();
+    const redo = (key === "z" && event.shiftKey) || key === "y";
+    if (key !== "z" && key !== "y") return;
+    event.preventDefault();
+    if (redo) store.redo();
+    else store.undo();
+  }
+
+  function shortcuts(event: KeyboardEvent) {
+    saveShortcut(event);
+    historyShortcut(event);
+  }
+
   function saveShortcut(event: KeyboardEvent) {
     if (
       (event.ctrlKey || event.metaKey) &&
@@ -219,7 +246,7 @@
   >
 {/snippet}
 
-<svelte:window onkeydown={saveShortcut} />
+<svelte:window onkeydown={shortcuts} />
 
 <input
   type="file"
@@ -277,6 +304,34 @@
     </button>
   </div>
   <div class="actions">
+    <div class="history">
+      <Button
+        variant="ghost"
+        class="btn-icon"
+        tip={`${t("top.undo")} (Ctrl+Z)`}
+        aria-label={t("top.undo")}
+        disabled={!store.canUndo}
+        onclick={() => store.undo()}
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M9 14 4 9l5-5" />
+          <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+        </svg>
+      </Button>
+      <Button
+        variant="ghost"
+        class="btn-icon"
+        tip={`${t("top.redo")} (Ctrl+Shift+Z)`}
+        aria-label={t("top.redo")}
+        disabled={!store.canRedo}
+        onclick={() => store.redo()}
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="m15 14 5-5-5-5" />
+          <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+        </svg>
+      </Button>
+    </div>
     <Button
       variant="secondary"
       class="calculate"
@@ -458,6 +513,17 @@
     background: var(--bg-field);
   }
 
+  .history {
+    display: flex;
+    align-items: center;
+  }
+  .history svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
   .actions :global(.btn:disabled:not(.calculate)) {
     color: var(--text-muted);
   }

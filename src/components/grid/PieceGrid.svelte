@@ -27,7 +27,7 @@
     type Cell,
   } from "$lib/grid/selection";
   import FoldSection from "../FoldSection.svelte";
-  import { i18n, t } from "$lib/i18n/index.svelte";
+  import { i18n, t, tn } from "$lib/i18n/index.svelte";
   import Icon from "../Icon.svelte";
   import EdgeCatalogModal from "../modals/EdgeCatalogModal.svelte";
   import EdgeModal from "../modals/EdgeModal.svelte";
@@ -56,7 +56,7 @@
     createRow: () => T;
     update: (rows: T[], bands?: EdgeBand[]) => void;
     locked?: boolean;
-    notify: (message: string, error?: boolean) => void;
+    notify: (message: string, error?: boolean, undoable?: boolean) => void;
   } = $props();
 
   let grid: HTMLTableElement;
@@ -109,6 +109,49 @@
       ),
     ].sort((a, b) => a.localeCompare(b, i18n.locale)),
   );
+  /** Desplegable de materiales: `typed` filtra por lo escrito; `pick` es la opción resaltada. */
+  let typed = $state(false);
+  let pick = $state(-1);
+  const picking = $derived(editor?.field.key === "material");
+  const materialEntries = $derived.by(() => {
+    if (!editor || !picking) return [];
+    const text = editor.text.trim();
+    const query = text.toLocaleLowerCase(i18n.locale);
+    const shown = typed
+      ? materials.filter((material) =>
+          material.toLocaleLowerCase(i18n.locale).includes(query),
+        )
+      : materials;
+    const exists = materials.some(
+      (material) => material.toLocaleLowerCase(i18n.locale) === query,
+    );
+    return [
+      ...shown.map((value) => ({ value, add: false })),
+      ...(text && !exists ? [{ value: text, add: true }] : []),
+    ];
+  });
+
+  function popover(node: HTMLElement) {
+    node.showPopover();
+    return { destroy: () => node.hidePopover() };
+  }
+
+  function pickMaterial(value: string) {
+    if (!editor) return;
+    const { at } = editor;
+    editor.text = value;
+    finishEdit(true);
+    void focusCell(at);
+  }
+
+  function removeMaterial(value: string) {
+    if (locked) return;
+    const changed = store.renameMaterial(value, "");
+    if (editor?.text === value) editor.text = "";
+    pick = -1;
+    notify(tn("grid.materialRemoved", changed, { name: value }), false, true);
+  }
+
   const count = $derived(
     rows.reduce((total, row) => total + (row.enabled ? row.qty : 0), 0),
   );
@@ -165,12 +208,10 @@
     if (locked || (editor && matches(editor.at, at))) return;
     const field = columns[at.col];
     choose(at);
-    editor = {
-      at,
-      field,
-      id: rows[at.row]?.id,
-      text: first ?? String(cellValue(rows[at.row], field.key)),
-    };
+    const text = first ?? String(cellValue(rows[at.row], field.key));
+    editor = { at, field, id: rows[at.row]?.id, text };
+    typed = first !== undefined;
+    pick = typed ? -1 : materials.indexOf(text);
     await tick();
     if (!input || !editor || !matches(editor.at, at)) return;
     input.focus();
@@ -313,6 +354,25 @@
 
   function editorKeys(event: KeyboardEvent) {
     if (!editor || event.isComposing) return;
+    if (
+      picking &&
+      (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+      materialEntries.length
+    ) {
+      event.preventDefault();
+      const last = materialEntries.length - 1;
+      pick =
+        event.key === "ArrowDown"
+          ? pick >= last
+            ? 0
+            : pick + 1
+          : pick <= 0
+            ? last
+            : pick - 1;
+      return;
+    }
+    if (picking && event.key === "Enter" && materialEntries[pick])
+      editor.text = materialEntries[pick].value;
     const { at, id, text } = editor;
     if (event.key === "Escape") {
       event.preventDefault();
@@ -352,6 +412,22 @@
     if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
   }
 
+  /** Gira la pieza: cambia longitud por anchura y lleva con ella cantos y veta. */
+  function swapRow(row: T): T {
+    let swapped = writeCell(row, "length", String(cellValue(row, "width")));
+    swapped = writeCell(swapped, "width", String(cellValue(row, "length")));
+    if ("edges" in row) {
+      const { top, left, bottom, right } = (row as Panel).edges;
+      swapped = {
+        ...swapped,
+        edges: { top: left, left: bottom, bottom: right, right: top },
+      };
+    }
+    if (swapped.grain !== "none")
+      swapped.grain = swapped.grain === "length" ? "width" : "length";
+    return swapped;
+  }
+
   function rowAction(action: RowAction, index: number) {
     const row = rows[index];
     const next = [...rows];
@@ -360,20 +436,7 @@
       next.splice(++target, 0, { ...row, id: newId() });
     if (action === "insert") next.splice(++target, 0, createRow());
     if (action === "delete") next.splice(index, 1);
-    if (action === "swap") {
-      let swapped = writeCell(row, "length", String(cellValue(row, "width")));
-      swapped = writeCell(swapped, "width", String(cellValue(row, "length")));
-      if ("edges" in row) {
-        const { top, left, bottom, right } = (row as Panel).edges;
-        swapped = {
-          ...swapped,
-          edges: { top: left, left: bottom, bottom: right, right: top },
-        };
-      }
-      if (swapped.grain !== "none")
-        swapped.grain = swapped.grain === "length" ? "width" : "length";
-      next[index] = swapped;
-    }
+    if (action === "swap") next[index] = swapRow(row);
     update(next);
     const at = { row: target, col: 0 };
     void tick().then(() => {
@@ -558,6 +621,14 @@
         }}
       >
         {#snippet extra(close)}
+          <MenuItem
+            disabled={!rows.length}
+            onclick={() => {
+              close();
+              update(rows.map(swapRow));
+              notify(tn("grid.swappedAll", rows.length), false, true);
+            }}>{t("grid.swapAll")}</MenuItem
+          >
           {#if showEdges}
             {@const count = selectedRowIds().length}
             <MenuItem
@@ -689,14 +760,99 @@
                     bind:this={input}
                     bind:value={editor.text}
                     inputmode={column.numeric ? "decimal" : "text"}
-                    list={column.key === "material" ? listId : undefined}
                     aria-label={t(column.label)}
                     autocomplete="off"
+                    role={picking ? "combobox" : undefined}
+                    aria-expanded={picking ? true : undefined}
+                    aria-controls={picking ? listId : undefined}
+                    aria-activedescendant={picking && pick >= 0
+                      ? `${listId}-${pick}`
+                      : undefined}
+                    style:anchor-name={picking ? `--${listId}` : undefined}
+                    oninput={() => {
+                      typed = true;
+                      pick = -1;
+                    }}
                     onkeydown={editorKeys}
                     onblur={() => finishEdit(true)}
                   />
+                  {#if picking}
+                    <div
+                      class="material-menu"
+                      role="presentation"
+                      popover="manual"
+                      use:popover
+                      onpointerdown={(event) => {
+                        // Sin esto la celda toma el foco y cierra el editor antes del clic.
+                        event.preventDefault();
+                        event.stopPropagation();
+                      }}
+                      style:position-anchor={`--${listId}`}
+                    >
+                      <ul
+                        id={listId}
+                        role="listbox"
+                        aria-label={t(column.label)}
+                      >
+                        {#each materialEntries as entry, i (`${entry.add}:${entry.value}`)}
+                          <!-- El teclado lo maneja el campo del combobox. -->
+                          <!-- svelte-ignore a11y_click_events_have_key_events -->
+                          <li
+                            id={`${listId}-${i}`}
+                            role="option"
+                            aria-selected={i === pick}
+                            class:current={!entry.add &&
+                              entry.value === String(value)}
+                            onclick={() => pickMaterial(entry.value)}
+                          >
+                            <span class="material-name">
+                              {entry.add
+                                ? t("grid.addMaterial", { name: entry.value })
+                                : entry.value}
+                            </span>
+                            {#if !entry.add}
+                              <button
+                                type="button"
+                                class="material-remove"
+                                tabindex="-1"
+                                title={t("grid.removeMaterial", {
+                                  name: entry.value,
+                                })}
+                                aria-label={t("grid.removeMaterial", {
+                                  name: entry.value,
+                                })}
+                                onclick={(event) => {
+                                  event.stopPropagation();
+                                  removeMaterial(entry.value);
+                                }}
+                              >
+                                <Icon name="cancel-01" size={14} />
+                              </button>
+                            {/if}
+                          </li>
+                        {:else}
+                          <li class="material-empty">
+                            {t("grid.noMaterials")}
+                          </li>
+                        {/each}
+                      </ul>
+                    </div>
+                  {/if}
                 {:else}
                   <span class="value">{!row && col === 0 ? "+" : value}</span>
+                  {#if row && column.key === "material" && !locked}
+                    <button
+                      type="button"
+                      class="cell-picker"
+                      tabindex="-1"
+                      aria-label={t("grid.chooseMaterial")}
+                      title={t("grid.chooseMaterial")}
+                      onpointerdown={(event) => event.stopPropagation()}
+                      onclick={() => void startEdit(at)}
+                    >
+                      <Icon name="arrow-down-01" size={14} />
+                    </button>
+                  {/if}
                 {/if}
               </td>
             {/each}
@@ -803,12 +959,6 @@
   </div>
 </FoldSection>
 
-<datalist id={listId}>
-  {#each materials as material (material)}
-    <option value={material}></option>
-  {/each}
-</datalist>
-
 {#if catalogOpen && !locked}
   <EdgeCatalogModal
     bands={store.project.edgeBands}
@@ -896,7 +1046,7 @@
     color: var(--text-muted);
   }
   .linked td:first-child {
-    box-shadow: inset 3px 0 var(--accent);
+    box-shadow: inset 4px 0 var(--select);
   }
   .pointed td {
     background: var(--bg-hover);
@@ -904,9 +1054,11 @@
   .pointed td:first-child {
     box-shadow: inset 3px 0 var(--accent);
   }
-  .linked td,
   td[aria-selected="true"] {
     background: var(--accent-soft);
+  }
+  .linked td {
+    background: color-mix(in oklch, var(--select) 16%, transparent);
   }
   td:focus-visible {
     outline-offset: -2px;
@@ -930,6 +1082,85 @@
     user-select: text;
     outline: 2px solid var(--accent);
     outline-offset: -2px;
+  }
+  .cell-picker {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .cell-picker:hover {
+    color: var(--text-primary);
+  }
+  td:has(.cell-picker) .value {
+    padding-inline-end: 1rem;
+  }
+  .material-menu {
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-block;
+    min-width: anchor-size(width);
+    max-height: 16rem;
+    margin: var(--sp-4) 0;
+    padding: var(--sp-4);
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-level2);
+    color: var(--text-primary);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  }
+  .material-menu ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .material-menu li {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-8);
+    min-height: 2rem;
+    padding: 0 var(--sp-4) 0 var(--sp-8);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .material-menu li:hover,
+  .material-menu li[aria-selected="true"] {
+    background: var(--bg-hover);
+  }
+  .material-menu li.current {
+    font-weight: 650;
+    box-shadow: inset 3px 0 var(--accent);
+  }
+  .material-name {
+    flex: 1;
+  }
+  .material-menu .material-empty {
+    color: var(--text-muted);
+    cursor: default;
+  }
+  .material-remove {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .material-remove:hover {
+    background: color-mix(in oklch, var(--danger) 14%, transparent);
+    color: var(--danger);
   }
   .actions-cell,
   .actions-heading {

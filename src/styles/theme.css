@@ -6,6 +6,8 @@
   --bg-hover: #e4eefb;
   --bg-float: var(--bg-level2);
   --bg-drawing: #eaf1fa;
+  --guided-bg: #dce6f3;
+  --guided-sheet: #fff;
 
   --text-primary: #142b4b;
   --text-secondary: #334e71;
@@ -25,9 +27,8 @@
   --warning-bg: #fff3da;
   --shadow-xl: 0 2px 6px oklch(0 0 0 / 0.08), 0 12px 28px oklch(0 0 0 / 0.18);
 
-  --bp-bg: #f4f8fd;
-  --bp-bg-center: #f9fcff;
-  --bp-grid-minor: rgb(29 79 154 / 0.06);
+  --bp-bg: #e6eef8;
+  --bp-bg-center: #eef3fa;
   --bp-grid-major: rgb(29 79 154 / 0.12);
   --bp-ink: #1d4f9a;
   --bp-ink-soft: rgb(29 79 154 / 0.55);
@@ -38,8 +39,9 @@
   --bp-grain: rgb(29 79 154 / 0.18);
   --bp-cut-h: #152f66;
   --bp-cut-v: #035b59;
-  --bp-highlight: #0c4fb3;
-  --bp-halo: rgb(30 99 196 / 0.45);
+  --select: #e0102f;
+  --bp-highlight: var(--select);
+  --bp-halo: rgb(224 16 47 / 0.35);
   --bp-guide-shade: rgb(201 218 241 / 0.83);
 
   --bp-tint-lightness: 0.7;
@@ -48,7 +50,7 @@
   /* Fondo opaco de cada pieza: la cuadrícula no se ve a través del color. */
   --bp-piece-base: #fff;
   /* Tablero sin cuadrícula; los sobrantes se distinguen por el rayado. */
-  --bp-board: var(--bp-bg);
+  --bp-board: #fff;
   --bp-piece: #fff;
   --bp-tint-0: 60;
   --bp-tint-1: 150;
@@ -95,6 +97,8 @@
     --bg-hover: #1b3455;
     --bg-float: #142b4b;
     --bg-drawing: #0b1d37;
+    --guided-bg: #06122a;
+    --guided-sheet: #213f69;
 
     --text-primary: #edf5ff;
     --text-secondary: #c0d2ea;
@@ -113,10 +117,10 @@
     --warning: #ffdc98;
     --warning-bg: #3b2e1c;
 
-    --bp-bg: #0a3f8c;
-    --bp-bg-center: #0b4fa8;
-    --bp-grid-minor: rgb(255 255 255 / 0.08);
-    --bp-grid-major: rgb(255 255 255 / 0.18);
+    --bp-bg: #05224d;
+    --bp-bg-center: #072b5f;
+    --bp-board: #12437f;
+    --bp-grid-major: rgb(255 255 255 / 0.09);
     --bp-ink: #fff;
     --bp-ink-soft: rgb(255 255 255 / 0.6);
     --bp-text-soft: #e4efff;
@@ -130,16 +134,17 @@
     --bp-grain: rgb(255 255 255 / 0.07);
     --bp-cut-h: #a9f4ff;
     --bp-cut-v: #ffdb85;
-    --bp-highlight: #fff;
-    --bp-halo: rgb(179 224 255 / 0.85);
-    --bp-guide-shade: rgb(5 31 73 / 0.8);
+    --select: #ff3b3b;
+    --bp-highlight: var(--select);
+    --bp-halo: rgb(255 59 59 / 0.5);
+    --bp-guide-shade: rgb(3 20 48 / 0.8);
 
     --bp-tint-lightness: 0.62;
     --bp-tint-chroma: 0.11;
     --bp-tint-alpha: 0.74;
     /* Pieza sin color: azul marino opaco, tapa la cuadrícula. */
-    --bp-piece-base: #092d68;
-    --bp-piece: #092d68;
+    --bp-piece-base: #061f47;
+    --bp-piece: #061f47;
   }
 }
 

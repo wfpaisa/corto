@@ -36,6 +36,8 @@
     dimensions,
     labels,
     grain,
+    material = true,
+    stockSelected = false,
     edgeColors,
     hovered = null,
     selectedId,
@@ -63,6 +65,10 @@
     dimensions: boolean;
     labels: boolean;
     grain: boolean;
+    /** Con Materiales apagado el tablero puede llevar piezas de cualquier material. */
+    material?: boolean;
+    /** La fila de stock de este tablero está elegida en la tabla. */
+    stockSelected?: boolean;
     edgeColors?: ReadonlyMap<string, string>;
     hovered?: PlacedPanel | null;
     selectedId?: string;
@@ -326,11 +332,11 @@
   </g>
 {/snippet}
 
-<figure class="sheet" data-sheet={index}>
+<figure class="sheet" class:stock-selected={stockSelected} data-sheet={index}>
   <figcaption style:font-size={`${fontPx}px`}>
     <span
       >{t("sheet.title", { n: displayIndex + 1 })}{#if stock.label}
-        · {stock.label}{/if}{#if stock.material}
+        · {stock.label}{/if}{#if material && stock.material}
         · {stock.material}{/if}</span
     >
     {#if count > 1}<span
@@ -542,6 +548,15 @@
       {/if}
     {/each}
     <rect class="board-edge" width={boardWidth} height={boardHeight} />
+    {#if stockSelected}
+      <rect
+        class="board-selected"
+        x={-unit * 1.5}
+        y={-unit * 1.5}
+        width={boardWidth + unit * 3}
+        height={boardHeight + unit * 3}
+      />
+    {/if}
     {#if dimensions}
       {@render ruler(boardWidth, 0, boardHeight)}
       {@render ruler(boardHeight, boardWidth, 0, true)}
@@ -581,7 +596,12 @@
       </g>
     {/each}
     {#each cutBadges as { cut, vertical, center, box } (cut.n)}
-      <g class="cut" class:vertical aria-hidden="true">
+      <g
+        class="cut"
+        class:vertical
+        class:active={cut === activeCut}
+        aria-hidden="true"
+      >
         <rect class="badge" {...box} rx={box.height / 2} />
         <text x={center.x} y={center.y} font-size={font}>{cut.n}</text>
       </g>
@@ -602,6 +622,9 @@
     width: max-content;
     margin: 0;
     break-inside: avoid;
+  }
+  .sheet.stock-selected figcaption {
+    color: var(--bp-highlight);
   }
   figcaption {
     display: flex;
@@ -646,6 +669,12 @@
     stroke-width: 1.5px;
     pointer-events: none;
   }
+  .board-selected {
+    fill: none;
+    stroke: var(--bp-highlight);
+    stroke-width: 3px;
+    pointer-events: none;
+  }
   .piece {
     cursor: pointer;
   }
@@ -675,17 +704,17 @@
   .highlight .piece-fill,
   .piece-hit:focus-visible .piece-fill {
     stroke: var(--bp-highlight);
-    stroke-width: 1.5px;
+    stroke-width: 3px;
   }
   .select-outline {
     fill: none;
     stroke: var(--bp-highlight);
-    stroke-width: 1px;
-    stroke-dasharray: 5 3;
+    stroke-width: 2px;
+    stroke-dasharray: 6 3;
     pointer-events: none;
   }
   .select-grip {
-    fill: var(--bp-bg);
+    fill: var(--bp-highlight);
     stroke: var(--bp-highlight);
     stroke-width: 1.25px;
     pointer-events: none;
@@ -762,9 +791,17 @@
     pointer-events: none;
   }
   .cut.active path {
-    stroke-width: 3px;
+    stroke: var(--bp-highlight);
+    stroke-width: 4px;
     paint-order: stroke;
     filter: drop-shadow(0 0 2px var(--bp-halo));
+  }
+  .cut.active .badge {
+    fill: var(--bp-highlight);
+    stroke: var(--bp-highlight);
+  }
+  .cut.active text {
+    fill: #fff;
   }
   .badge,
   .callout rect {

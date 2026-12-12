@@ -1,70 +1,75 @@
 # Corto
 
-Corto optimiza cortes de guillotina para tableros de madera. El plano tiene en
-cuenta el grosor del disco, el stock, la veta y el saneado. Puedes importar una
-lista de piezas, calcular el plano, seguir la secuencia de cortes y guardar el
-resultado en PDF. El proyecto y el cálculo se quedan en el navegador.
+**English** · [Español](README.es.md)
 
-**Úsalo en línea: [wfpaisa.github.io/corto](https://wfpaisa.github.io/corto/)**
+Corto optimizes guillotine cuts for wood sheets. The layout accounts for blade
+kerf, stock, grain and edge trim. You can import a parts list, calculate the
+layout, follow the cutting sequence and save the result as a PDF. The project
+and the calculation stay in your browser.
 
-![Corto en escritorio con un mueble de cocina calculado](docs/capturas/escritorio-claro.png)
+The URL carries the whole project: parts, sheets, options and the calculated
+layout. To share it, just send the link. Nobody needs an account or to sign up.
 
-## Qué hace
+**Use it online: [wfpaisa.github.io/corto](https://wfpaisa.github.io/corto/)**
 
-- Calcula el plano de corte en tu navegador con un optimizador compilado a
-  WebAssembly. Nada se envía a un servidor.
-- Separa piezas y tableros por material, respeta la veta y descuenta el grosor
-  del disco y el saneado de los bordes.
-- Calcula los metros de canto por tipo, con el sobrante por extremo.
-- Muestra la secuencia de cortes paso a paso y numera los cortes en el plano.
-- Importa y exporta listas en Excel y CSV, e imprime o guarda el plano en PDF
-  con las mismas opciones que ves en pantalla.
-- Guarda tus proyectos en _Mis cortes_, cada uno con su plano calculado.
-- _Copiar enlace_ copia una URL con todo el proyecto y su plano: quien la abre
-  ve exactamente el mismo resultado.
-- Está en español, inglés, portugués, francés y alemán. Usa el idioma del
-  navegador y se puede cambiar en _Ajustes_.
+![Corto on desktop with a calculated kitchen cabinet](docs/capturas/escritorio-claro.png)
+
+## What it does
+
+- Calculates the cutting layout in your browser with an optimizer compiled to
+  WebAssembly. Nothing is sent to a server.
+- Groups parts and sheets by material, respects grain direction and subtracts
+  blade kerf and edge trim.
+- Calculates edge banding length per type, with the overhang at each end.
+- Shows the cutting sequence step by step and numbers the cuts on the layout.
+- Imports and exports lists as Excel and CSV, and prints or saves the layout as
+  a PDF with the same options you see on screen.
+- Saves your projects in _My cut lists_, each with its calculated layout.
+- _Copy link_ copies a URL with the whole project and its layout: whoever opens
+  it sees exactly the same result.
+- Available in Spanish, English, Portuguese, French and German. It follows the
+  browser language and can be changed in _Settings_.
 
 <p>
-  <img src="docs/capturas/escritorio-oscuro.png" alt="Plano de corte en tema oscuro con la numeración de cortes" width="68%" />
-  <img src="docs/capturas/movil-plano.png" alt="Plano de corte en el móvil" width="28%" />
+  <img src="docs/capturas/escritorio-oscuro.png" alt="Cutting layout in dark theme with numbered cuts" width="68%" />
+  <img src="docs/capturas/movil-plano.png" alt="Cutting layout on a phone" width="28%" />
 </p>
 
-## Desarrollo
+## Development
 
-Con Node.js y pnpm instalados, ejecuta:
+With Node.js and pnpm installed, run:
 
 ```sh
 pnpm i
 pnpm dev
 ```
 
-`pnpm build` genera el sitio estático en `dist/`. Cada push a `main` lo
-publica en GitHub Pages con el flujo de `.github/workflows/pages.yml`. El paquete WASM está incluido
-en el repositorio. Para regenerarlo después de cambiar el solver, instala Rust
-y wasm-pack y ejecuta `pnpm build:wasm`. `pnpm check` ejecuta la comprobación de
-tipos, ESLint y las pruebas de TypeScript y Rust.
+`pnpm build` generates the static site in `dist/`. Every push to `main`
+publishes it to GitHub Pages through `.github/workflows/pages.yml`. The WASM
+package is committed to the repository. To rebuild it after changing the
+solver, install Rust and wasm-pack and run `pnpm build:wasm`. `pnpm check` runs
+type checking, ESLint and the TypeScript and Rust tests.
 
-## Enlaces de proyecto
+## Project links
 
-Corto guarda los datos en el fragmento de la URL. Los enlaces compactos usan
-`#z=` seguido del JSON comprimido y codificado en base64url. Los enlaces
-legibles usan parámetros como `#n=Repisa&k=0.3&s=244x122x1&p=60x30x4`.
-El botón **IA** muestra la gramática y los ejemplos y permite abrir el enlace
-generado. [Consulta llms.txt](public/llms.txt).
+Corto stores the data in the URL fragment. Compact links use `#z=` followed by
+the compressed JSON encoded in base64url. Readable links use parameters such as
+`#n=Shelf&k=0.3&s=244x122x1&p=60x30x4`. The **AI** button shows the grammar
+and examples and lets you open the generated link.
+[See llms.txt](public/llms.txt).
 
-Para publicar el contexto con la dirección de tu sitio, define
-`CORTO_PUBLIC_URL` con la URL de despliegue completa antes de ejecutar
-`pnpm build`. Si la omites, el archivo publicado usa `https://<tu-dominio>/`.
-El contexto del diálogo **IA** siempre usa la dirección desde la que abriste Corto.
+To publish the context with your site's address, set `CORTO_PUBLIC_URL` to the
+full deployment URL before running `pnpm build`. If you leave it out, the
+published file uses `https://<your-domain>/`. The context in the **AI** dialog
+always uses the address you opened Corto from.
 
-## Créditos
+## Credits
 
-El optimizador adapta gdrr-2bp de Jeroen Gardeyn y conserva su licencia MIT.
-[Código original](https://github.com/JeroenGar/gdrr-2bp) ·
-[Licencia MIT de gdrr-2bp](solver/LICENSE-gdrr).
+The optimizer adapts gdrr-2bp by Jeroen Gardeyn and keeps its MIT license.
+[Original code](https://github.com/JeroenGar/gdrr-2bp) ·
+[gdrr-2bp MIT license](solver/LICENSE-gdrr).
 
-Jeroen Gardeyn y Tony Wauters (2022). _A goal-driven ruin and recreate heuristic
-for the 2D variable-sized bin packing problem with guillotine constraints_.
-European Journal of Operational Research, 301(2), 432–444.
-[Artículo](https://doi.org/10.1016/j.ejor.2021.11.031).
+Jeroen Gardeyn and Tony Wauters (2022). _A goal-driven ruin and recreate
+heuristic for the 2D variable-sized bin packing problem with guillotine
+constraints_. European Journal of Operational Research, 301(2), 432–444.
+[Paper](https://doi.org/10.1016/j.ejor.2021.11.031).

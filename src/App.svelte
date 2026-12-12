@@ -98,14 +98,31 @@
   syncProject();
   // El plano calculado se guarda con su corte de «Mis cortes».
   $effect(() => library.keepPlan(store.project));
-  let feedback = $state<{ message: string; error: boolean } | null>(null);
-  function notify(message: string, error = false) {
-    feedback = { message, error };
+  let feedback = $state<{
+    message: string;
+    error: boolean;
+    undo?: () => void;
+  } | null>(null);
+  /** Con `undoable`, el aviso ofrece Deshacer el último cambio del proyecto. */
+  function notify(message: string, error = false, undoable = false) {
+    feedback = {
+      message,
+      error,
+      undo: undoable
+        ? () => {
+            store.undo();
+            feedback = null;
+          }
+        : undefined,
+    };
   }
   $effect(() => {
     const current = feedback;
     if (!current || current.error) return;
-    const timer = setTimeout(() => (feedback = null), 3500);
+    const timer = setTimeout(
+      () => (feedback = null),
+      current.undo ? 7000 : 3500,
+    );
     return () => clearTimeout(timer);
   });
 

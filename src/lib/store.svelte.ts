@@ -180,6 +180,19 @@ export function createProjectStore() {
       );
       commit({ ...project, [table]: rows }, key);
     },
+    /** Cambia el material en piezas y tableros; con `to` vacío lo quita. Devuelve las filas tocadas. */
+    renameMaterial(from: string, to: string): number {
+      let changed = 0;
+      const rename = <Row extends { material: string }>(row: Row): Row => {
+        if (row.material !== from) return row;
+        changed += 1;
+        return { ...row, material: to };
+      };
+      const panels = project.panels.map(rename);
+      const stock = project.stock.map(rename);
+      if (changed) commit({ ...project, panels, stock });
+      return changed;
+    },
     removeRow(table: RowTable, id: string) {
       const next = {
         ...project,

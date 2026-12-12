@@ -177,9 +177,14 @@
   tr:has(button) {
     cursor: pointer;
   }
-  tr:has(button):hover,
-  tr.active {
+  tr:has(button):hover {
     background: var(--accent-soft);
+  }
+  tr.active {
+    background: color-mix(in oklch, var(--select) 16%, transparent);
+  }
+  tr.active td:first-child {
+    box-shadow: inset 4px 0 var(--select);
   }
   .board,
   .empty {
