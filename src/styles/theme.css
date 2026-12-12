@@ -164,6 +164,15 @@ body {
   font: var(--text-sm) / 1.5 var(--font-family);
 }
 
+/* En móvil la página nunca se desplaza de lado: lo ancho (tablas, plano, barra de
+   herramientas) se desplaza dentro de su propio contenedor. */
+@media (width < 768px) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
+
 h1,
 h2,
 h3,
