@@ -11,7 +11,7 @@
       content="Corto, optimizador de cortes para tableros de madera."
     />
     <title>Corto</title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
       (() => {
         // Aplica el tema antes de cargar las hojas de estilo y montar la aplicación.
@@ -22,11 +22,7 @@
           // El almacenamiento puede estar bloqueado.
         }
         document.documentElement.dataset.theme =
-          preference === "light" || preference === "dark"
-            ? preference
-            : matchMedia("(prefers-color-scheme: dark)").matches
-              ? "dark"
-              : "light";
+          preference === "dark" ? "dark" : "light";
       })();
     </script>
     <link rel="stylesheet" href="/iconos/iconos.css?v=2" />

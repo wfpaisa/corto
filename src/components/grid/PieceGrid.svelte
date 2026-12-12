@@ -984,6 +984,9 @@
 <style>
   .grid-scroll {
     overflow-x: auto;
+    /* La tarjeta tiene esquinas redondeadas; sin esto las celdas las tapan. */
+    border-end-start-radius: calc(var(--radius-md) - 1px);
+    border-end-end-radius: calc(var(--radius-md) - 1px);
   }
   table {
     width: 100%;
@@ -1222,6 +1225,12 @@
     td {
       height: 44px;
       border-block-end: 0;
+    }
+    /* Sin columna anclada, la primera no necesita holgura extra: así la tabla de
+       piezas con cantos cabe sin scroll horizontal en 375 px. */
+    td.numeric,
+    td:first-child {
+      min-width: 2.5rem;
     }
     tr:not(:last-child) td::after {
       position: absolute;

@@ -1,39 +1,25 @@
-export type ThemePreference = "light" | "dark" | "system";
+export type ThemePreference = "light" | "dark";
 
 const storageKey = "corto:theme";
-const systemQuery = "(prefers-color-scheme: dark)";
 
+/** Claro salvo que la persona haya elegido oscuro; cualquier otro valor guardado se ignora. */
 export function parseTheme(value: string | null): ThemePreference {
-  return value === "light" || value === "dark" ? value : "system";
-}
-
-export function resolveTheme(preference: ThemePreference, systemDark: boolean) {
-  return preference === "system" ? (systemDark ? "dark" : "light") : preference;
+  return value === "dark" ? "dark" : "light";
 }
 
 function readPreference(): ThemePreference {
   try {
     return parseTheme(window.localStorage.getItem(storageKey));
   } catch {
-    return "system";
+    return "light";
   }
 }
 
 export function createTheme() {
-  const media = window.matchMedia(systemQuery);
   let preference = $state(readPreference());
 
-  function apply() {
-    document.documentElement.dataset.theme = resolveTheme(
-      preference,
-      media.matches,
-    );
-  }
-
   $effect(() => {
-    apply();
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
+    document.documentElement.dataset.theme = preference;
   });
 
   return {

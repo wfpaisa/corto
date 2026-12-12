@@ -21,7 +21,6 @@
   const themes = [
     { value: "light", label: "top.theme.light", icon: "sun-03" },
     { value: "dark", label: "top.theme.dark", icon: "moon-02" },
-    { value: "system", label: "top.theme.system", icon: "computer" },
   ] as const;
 
   const themeIndex = $derived(

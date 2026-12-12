@@ -27,7 +27,6 @@ export const fr: Messages = {
   "project.untitled": "Projet sans titre",
   "top.theme.light": "Clair",
   "top.theme.dark": "Sombre",
-  "top.theme.system": "Système",
   "top.theme.tip": "Thème : {current}. Passer à : {next}",
   "top.theme.current": "Thème : {current}",
   "top.imported": "Projet importé",

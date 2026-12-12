@@ -37,7 +37,6 @@ export const es = {
   "project.untitled": "Proyecto sin título",
   "top.theme.light": "Claro",
   "top.theme.dark": "Oscuro",
-  "top.theme.system": "Sistema",
   "top.theme.tip": "Tema: {current}. Cambiar a: {next}",
   "top.theme.current": "Tema: {current}",
   "top.imported": "Proyecto importado",

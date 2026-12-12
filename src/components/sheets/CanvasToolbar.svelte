@@ -38,6 +38,28 @@
     clear: () => void;
   } = $props();
 
+  let bar = $state<HTMLElement>();
+  // Si la fila no cabe, se difumina el borde donde aún hay botones por ver.
+  let more = $state({ before: false, after: false });
+
+  function measure() {
+    if (!bar) return;
+    const scrolled = Math.abs(bar.scrollLeft);
+    more = {
+      before: scrolled > 1,
+      after: scrolled + bar.clientWidth < bar.scrollWidth - 1,
+    };
+  }
+
+  $effect(() => {
+    if (!bar) return;
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    for (const child of bar.children) observer.observe(child);
+    return () => observer.disconnect();
+  });
+
   const orientationNames = {
     auto: "toolbar.orientation.auto",
     horizontal: "toolbar.orientation.horizontal",
@@ -45,7 +67,15 @@
   } as const satisfies Record<ViewPreference, string>;
 </script>
 
-<div class="toolbar" role="group" aria-label={t("toolbar.label")}>
+<div
+  class="toolbar"
+  class:more-before={more.before}
+  class:more-after={more.after}
+  role="group"
+  aria-label={t("toolbar.label")}
+  bind:this={bar}
+  onscroll={measure}
+>
   {#if title}
     <div class="title">{@render title()}</div>
   {/if}
@@ -161,6 +191,21 @@
     overflow-x: auto;
     padding: var(--sp-4);
     border-bottom: 1px solid var(--border);
+  }
+  .more-after {
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  }
+  .more-before {
+    mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+  }
+  .more-before.more-after {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 2.5rem,
+      #000 calc(100% - 2.5rem),
+      transparent
+    );
   }
   .title {
     display: flex;
