@@ -878,7 +878,7 @@
                         width={row.width}
                         {edges}
                         colors={edgeColors}
-                        size={14}
+                        size={16}
                       />
                     </button>
                   {/if}

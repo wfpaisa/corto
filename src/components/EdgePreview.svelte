@@ -21,8 +21,13 @@
   } = $props();
 
   // La longitud va en vertical, como en el modal: superior e inferior recorren la anchura.
+  // En las miniaturas la proporción solo insinúa la forma: una pieza muy delgada
+  // quedaría como una raya y no se distinguirían sus cuatro cantos.
+  const limit = $derived(size >= 48 ? 0.25 : 0.6);
   const ratio = $derived(
-    length > 0 && width > 0 ? Math.min(4, Math.max(0.25, width / length)) : 1,
+    length > 0 && width > 0
+      ? Math.min(1 / limit, Math.max(limit, width / length))
+      : 1,
   );
   const w = $derived(ratio >= 1 ? size : size * ratio);
   const h = $derived(ratio >= 1 ? size / ratio : size);
@@ -82,7 +87,7 @@
     overflow: visible;
   }
   .body {
-    fill: color-mix(in srgb, var(--accent) 12%, transparent);
+    fill: color-mix(in srgb, var(--accent) 22%, transparent);
     stroke: none;
   }
   .side {
