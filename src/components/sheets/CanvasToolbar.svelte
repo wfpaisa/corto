@@ -167,6 +167,8 @@
     flex: none;
     align-items: center;
     gap: var(--sp-8);
+    /* Empuja los botones al extremo derecho de la fila. */
+    margin-inline-end: auto;
     padding-inline: var(--sp-8) var(--sp-12);
     white-space: nowrap;
   }
