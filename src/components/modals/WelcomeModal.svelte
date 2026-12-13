@@ -4,7 +4,8 @@
   import Modal from "../ui/Modal.svelte";
   import { t } from "$lib/i18n/index.svelte";
 
-  let { close }: { close: () => void } = $props();
+  let { close, loadExample }: { loadExample: () => void; close: () => void } =
+    $props();
   const points = [
     {
       icon: "square-arrow-left-right",
@@ -39,7 +40,9 @@
     {/each}
   </ul>
   {#snippet footer()}
-    <Button variant="secondary" onclick={close}>{t("welcome.ok")}</Button>
+    <Button variant="default" onclick={close}>{t("welcome.ok")}</Button>
+    <Button variant="secondary" onclick={loadExample}>{t("welcome.try")}</Button
+    >
   {/snippet}
 </Modal>
 

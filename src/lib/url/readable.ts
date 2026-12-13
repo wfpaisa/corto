@@ -1,6 +1,7 @@
 import { edgeSides } from "../edges";
 import { t as tx } from "../i18n/core";
 import {
+  defaultKerf,
   edgePalette,
   createProject,
   newId,
@@ -190,7 +191,7 @@ function parseRows(value: string, type: "p" | "s", project: Project): void {
 }
 
 export function parseReadable(hash: string): Project {
-  const params = new Map<string, string>();
+  const params = new URLSearchParams();
   for (const entry of hash.trim().replace(/^#/, "").split("&")) {
     if (!entry.trim()) continue;
     const separator = entry.indexOf("=");
@@ -198,7 +199,9 @@ export function parseReadable(hash: string): Project {
     const key = entry.slice(0, separator).trim();
     if (!keys.has(key))
       fail(tx("readable.link"), tx("readable.unknownParam", { key }));
-    params.set(key, entry.slice(separator + 1).trim());
+    const value = entry.slice(separator + 1).trim();
+    if (key === "p" || key === "s") params.append(key, value);
+    else params.set(key, value);
   }
 
   const project = createProject();
@@ -210,7 +213,7 @@ export function parseReadable(hash: string): Project {
   const ce = params.get("ce");
   const cs = params.get("cs");
   const um = params.get("um");
-  if (ce !== undefined)
+  if (ce !== null)
     project.settings.edgeDeduct =
       integer(
         decode(ce, tx("settings.deduct")),
@@ -218,30 +221,31 @@ export function parseReadable(hash: string): Project {
         0,
         1,
       ) === 1;
-  if (cs !== undefined)
+  if (cs !== null)
     project.settings.edgeOverhang = measure(
       decode(cs, tx("settings.overhang")),
       tx("settings.overhang"),
     );
-  if (um !== undefined)
+  if (um !== null)
     project.settings.unitsPerMeter = measure(
       decode(um, tx("settings.meter")),
       tx("settings.meter"),
       false,
     );
-  if (n !== undefined) project.name = decode(n, tx("edge.name"));
-  if (k !== undefined)
+  if (n !== null) project.name = decode(n, tx("edge.name"));
+  if (k !== null)
     project.options.kerf = measure(decode(k, tx("app.kerf")), tx("app.kerf"));
-  if (d !== undefined)
+  else project.options.kerf = defaultKerf(project.settings.unitsPerMeter);
+  if (d !== null)
     project.settings.decimals = integer(
       decode(d, tx("settings.decimals")),
       tx("settings.decimals"),
       0,
       3,
     ) as Project["settings"]["decimals"];
-  if (t !== undefined)
+  if (t !== null)
     project.settings.trim = parseTrim(decode(t, tx("summary.trim")));
-  if (ms !== undefined)
+  if (ms !== null)
     project.settings.maxStages = integer(
       decode(ms, tx("settings.stages")),
       tx("settings.stages"),
@@ -249,8 +253,8 @@ export function parseReadable(hash: string): Project {
       255,
     );
   project.edgeBands = parseBands(params.get("cb") ?? "");
-  parseRows(params.get("s") ?? "", "s", project);
-  parseRows(params.get("p") ?? "", "p", project);
+  for (const value of params.getAll("s")) parseRows(value, "s", project);
+  for (const value of params.getAll("p")) parseRows(value, "p", project);
   return project;
 }
 

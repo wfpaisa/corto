@@ -73,6 +73,10 @@ export function newId(): string {
   );
 }
 
+export function defaultKerf(unitsPerMeter: number) {
+  return 0.003 * unitsPerMeter;
+}
+
 export function createProject(): Project {
   return {
     v: 1,
@@ -81,7 +85,7 @@ export function createProject(): Project {
     stock: [],
     edgeBands: [],
     options: {
-      kerf: 0.3,
+      kerf: defaultKerf(100),
       labels: false,
       materials: false,
       edging: false,
@@ -247,16 +251,18 @@ export function normalizeProject(value: unknown): Project {
     };
   });
 
+  const settings = record(source.settings);
+  const unitsPerMeter =
+    nonnegative(settings?.unitsPerMeter) || project.settings.unitsPerMeter;
   const options = record(source.options);
   project.options = {
-    kerf: nonnegative(options?.kerf, project.options.kerf),
+    kerf: nonnegative(options?.kerf, defaultKerf(unitsPerMeter)),
     labels: boolean(options?.labels, project.options.labels),
     materials: boolean(options?.materials, project.options.materials),
     edging: boolean(options?.edging, project.options.edging),
     grain: boolean(options?.grain, project.options.grain),
   };
 
-  const settings = record(source.settings);
   const decimals = readNumber(settings?.decimals);
   const maxStages = readNumber(settings?.maxStages);
   const timeLimitSec = nonnegative(settings?.timeLimitSec);
@@ -282,8 +288,7 @@ export function normalizeProject(value: unknown): Project {
     timeLimitSec: timeLimitSec || project.settings.timeLimitSec,
     edgeDeduct: boolean(settings?.edgeDeduct, false),
     edgeOverhang: nonnegative(settings?.edgeOverhang),
-    unitsPerMeter:
-      nonnegative(settings?.unitsPerMeter) || project.settings.unitsPerMeter,
+    unitsPerMeter,
   };
   return project;
 }

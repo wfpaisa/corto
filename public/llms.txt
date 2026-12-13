@@ -19,11 +19,14 @@ Corto aplica los valores por defecto a los demás ajustes.
 ## Formato de enlace legible
 
 Añade un fragmento a la URL base: {BASE}#clave=valor&clave=valor
-El orden de los parámetros es libre. Todos son opcionales. Si repites una
-clave, se usa el último valor. Usa estas claves en minúsculas:
+El orden de los parámetros es libre. Todos son opcionales. Si repites p o s, se suman las filas en orden.
+Se recomienda una sola p con filas separadas por ;. Para las demás claves
+se usa el último valor. Usa estas claves en minúsculas:
 
 - n=Nombre%20del%20proyecto. Por defecto: Proyecto sin título.
-- k=0.3. Grosor del disco, número no negativo. Por defecto: 0.3.
+- k=0.3. Grosor del disco, número no negativo. Si das um sin k, se usan
+  3 mm en la unidad indicada (0.3 en cm, 3 en mm). Escribe siempre k en
+  la misma unidad que las piezas y los tableros.
 - d=1. Decimales de cálculo, entero de 0 a 3. Por defecto: 1.
 - t=1 o t=1,0.5,1,0.5. Saneado de bordes (también llamado refilado o
   recorte de bordes): el material que se retira de cada borde del tablero

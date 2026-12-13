@@ -21,8 +21,6 @@ export const es = {
   "app.option.grain": "Dirección de la veta",
   "app.options": "Opciones",
   "app.kerf": "Grosor del disco",
-  "app.unplaced":
-    "El stock no cubre todos los paneles. Revisa las piezas no colocadas en el resultado.",
   "app.solveFailed": "No se pudo calcular el esquema.",
   "app.stale": "El plano no corresponde a los datos actuales",
   "app.recalculate": "Recalcular",
@@ -96,7 +94,38 @@ export const es = {
   "welcome.local.title": "Se guarda solo en este navegador.",
   "welcome.local.text":
     "Tus cortes quedan en <em>Mis cortes</em>, pero se pierden si borras los datos del navegador. Descarga un respaldo de vez en cuando.",
-  "welcome.ok": "Entendido",
+  "welcome.ok": "Empezar vacío",
+  "welcome.try": "Probar un ejemplo",
+  "welcome.confirm": "¿Reemplazar el proyecto actual por el ejemplo Cocina?",
+  "grid.empty": "Añade tus piezas con +.",
+  "grid.example": "Cargar un ejemplo",
+  "grid.length": "Largo",
+  "grid.width": "Ancho",
+  "settings.convert": "Convertir también las medidas de piezas y tableros",
+  "settings.convertHelp":
+    "Apágalo si las medidas ya estaban escritas en la nueva unidad",
+  "settings.custom": "unidad personalizada",
+  "kerf.thin":
+    "{value} mm es muy fino para un disco. ¿Querías decir {suggested} mm?",
+  "kerf.thick":
+    "{value} mm es muy grueso para un disco. ¿Querías decir {suggested} mm?",
+  "kerf.use": "Usar {suggested}",
+  "missing.none": "Sin material",
+  "missing.size":
+    "La pieza «{name}» ({size}) no cabe en ningún tablero{material}.",
+  "missing.material": " de «{name}»",
+  "missing.multiple":
+    "{n} piezas son de {names}, y no hay tableros de esos materiales. Agrega tableros o cambia los materiales.",
+  "missing.stock": {
+    one: "{n} pieza es de {names}, y no hay tableros de ese material. Agrega uno o cambia el material.",
+    other:
+      "{n} piezas son de {names}, y no hay tableros de ese material. Agrega uno o cambia el material.",
+  },
+  "missing.short": {
+    one: "No alcanzan los tableros: falta {n} pieza. Agrega más tableros o aumenta la cantidad.",
+    other:
+      "No alcanzan los tableros: faltan {n} piezas. Agrega más tableros o aumenta la cantidad.",
+  },
   // Ajustes
   "common.cancel": "Cancelar",
   "common.accept": "Aceptar",

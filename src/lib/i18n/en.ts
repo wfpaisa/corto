@@ -12,8 +12,6 @@ export const en: Messages = {
   "app.option.grain": "Grain direction",
   "app.options": "Options",
   "app.kerf": "Blade thickness",
-  "app.unplaced":
-    "The stock doesn't cover every panel. Check the unplaced pieces in the results.",
   "app.solveFailed": "The layout couldn't be calculated.",
   "app.stale": "The layout doesn't match the current data",
   "app.recalculate": "Recalculate",
@@ -84,7 +82,37 @@ export const en: Messages = {
   "welcome.local.title": "It's saved only in this browser.",
   "welcome.local.text":
     "Your cut lists stay in <em>My cut lists</em>, but they're lost if you clear the browser's data. Download a backup now and then.",
-  "welcome.ok": "Got it",
+  "welcome.ok": "Start empty",
+  "welcome.try": "Try an example",
+  "welcome.confirm": "Replace this project with the kitchen example?",
+  "grid.empty": "Add parts with +.",
+  "grid.example": "Load an example",
+  "grid.length": "Length",
+  "grid.width": "Width",
+  "settings.convert": "Also convert part and sheet dimensions",
+  "settings.convertHelp":
+    "Turn this off if the dimensions are already in the new unit",
+  "settings.custom": "custom unit",
+  "kerf.thin":
+    "{value} mm is very thin for a blade. Did you mean {suggested} mm?",
+  "kerf.thick":
+    "{value} mm is very thick for a blade. Did you mean {suggested} mm?",
+  "kerf.use": "Use {suggested}",
+  "missing.none": "No material",
+  "missing.size": "Part “{name}” ({size}) does not fit on any{material} sheet.",
+  "missing.material": " “{name}”",
+  "missing.multiple":
+    "{n} parts require {names}, but no matching sheets are available. Add sheets or change the materials.",
+  "missing.stock": {
+    one: "{n} part requires {names}, but no matching sheets are available. Add a sheet or change the material.",
+    other:
+      "{n} parts require {names}, but no matching sheets are available. Add sheets or change the material.",
+  },
+  "missing.short": {
+    one: "Insufficient stock: {n} part left. Add sheets or increase the quantity.",
+    other:
+      "Insufficient stock: {n} parts left. Add sheets or increase the quantity.",
+  },
   "common.cancel": "Cancel",
   "common.accept": "OK",
   "settings.side.top": "Top",

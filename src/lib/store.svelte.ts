@@ -1,3 +1,4 @@
+import { convertUnits } from "./units";
 import { createProject, newId, normalizeProject, type Project } from "./model";
 import type { Layout } from "./solver/adapter";
 
@@ -141,6 +142,7 @@ export function createProjectStore() {
       patch: Partial<Omit<Project["settings"], "trim">> & {
         trim?: Partial<Project["settings"]["trim"]>;
       },
+      rows = true,
     ) {
       const { trim, ...rest } = patch;
       const settings = {
@@ -148,6 +150,14 @@ export function createProjectStore() {
         ...rest,
         trim: { ...project.settings.trim, ...trim },
       };
+      if (settings.unitsPerMeter !== project.settings.unitsPerMeter) {
+        const factor = settings.unitsPerMeter / project.settings.unitsPerMeter;
+        const converted = convertUnits({ ...project, settings }, factor, {
+          rows,
+        });
+        commit(converted);
+        return;
+      }
       const keys = [
         ...Object.keys(rest),
         ...Object.keys(trim ?? {}).map((side) => `trim.${side}`),

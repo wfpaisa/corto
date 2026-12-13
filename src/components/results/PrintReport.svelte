@@ -1,7 +1,7 @@
 <script lang="ts">
   import { bandColors } from "$lib/edges";
   import { sheetCuts } from "$lib/cuts";
-  import { measurementFormat } from "$lib/dimensions";
+  import { withUnit, measurementFormat } from "$lib/dimensions";
   import { prefs } from "$lib/prefs.svelte";
   import type { Project } from "$lib/model";
   import type { Layout } from "$lib/solver/adapter";
@@ -44,7 +44,7 @@
     {#if board}
       {@const { length, width } = stats.sheets[index].boards[0]}
       <section class="print-board">
-        <h1>{project.name}</h1>
+        <h1>{withUnit(project.name, settings.unitsPerMeter)}</h1>
         <SheetView
           {sheet}
           {index}
@@ -70,7 +70,7 @@
   {/each}
 
   <section class="print-results">
-    <h1>{project.name}</h1>
+    <h1>{withUnit(project.name, settings.unitsPerMeter)}</h1>
     <div class="summary">
       <Summary {stats} {project} {settings} sheetIndex={0} print />
     </div>

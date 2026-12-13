@@ -12,8 +12,6 @@ export const de: Messages = {
   "app.option.grain": "Maserungsrichtung",
   "app.options": "Optionen",
   "app.kerf": "Schnittbreite",
-  "app.unplaced":
-    "Der Bestand reicht nicht für alle Teile. Prüfe die nicht platzierten Teile im Ergebnis.",
   "app.solveFailed": "Der Plan konnte nicht berechnet werden.",
   "app.stale": "Der Plan passt nicht zu den aktuellen Daten",
   "app.recalculate": "Neu berechnen",
@@ -85,7 +83,37 @@ export const de: Messages = {
   "welcome.local.title": "Gespeichert wird nur in diesem Browser.",
   "welcome.local.text":
     "Deine Zuschnitte bleiben unter <em>Meine Zuschnitte</em>, gehen aber verloren, wenn du die Browserdaten löschst. Lade ab und zu eine Sicherung herunter.",
-  "welcome.ok": "Verstanden",
+  "welcome.ok": "Leer starten",
+  "welcome.try": "Beispiel ausprobieren",
+  "welcome.confirm": "Projekt durch das Küchenbeispiel ersetzen?",
+  "grid.empty": "Teile mit + hinzufügen.",
+  "grid.example": "Beispiel laden",
+  "grid.length": "Länge",
+  "grid.width": "Breite",
+  "settings.convert": "Auch Maße der Teile und Platten umrechnen",
+  "settings.convertHelp":
+    "Deaktivieren, wenn die Maße bereits in der neuen Einheit vorliegen",
+  "settings.custom": "eigene Einheit",
+  "kerf.thin":
+    "{value} mm ist sehr dünn für ein Sägeblatt. Meinten Sie {suggested} mm?",
+  "kerf.thick":
+    "{value} mm ist sehr dick für ein Sägeblatt. Meinten Sie {suggested} mm?",
+  "kerf.use": "{suggested} verwenden",
+  "missing.none": "Ohne Material",
+  "missing.size":
+    "Das Teil „{name}“ ({size}) passt auf keine Platte{material}.",
+  "missing.material": " aus „{name}“",
+  "missing.multiple":
+    "Für {n} Teile aus {names} fehlen passende Platten. Platten hinzufügen oder Materialien ändern.",
+  "missing.stock": {
+    one: "Für {n} Teil aus {names} fehlt eine passende Platte. Platte hinzufügen oder Material ändern.",
+    other:
+      "Für {n} Teile aus {names} fehlen passende Platten. Platten hinzufügen oder Material ändern.",
+  },
+  "missing.short": {
+    one: "{n} Teil fehlt. Platten hinzufügen oder Menge erhöhen.",
+    other: "{n} Teile fehlen. Platten hinzufügen oder Menge erhöhen.",
+  },
   "common.cancel": "Abbrechen",
   "common.accept": "OK",
   "settings.side.top": "Oben",

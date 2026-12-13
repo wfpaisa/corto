@@ -20,7 +20,9 @@
     type SolverProgress as Progress,
     type SolverRun,
   } from "./lib/solver/client";
-  import { validateCalculation } from "./lib/solver/preflight";
+  import { kitchenExample } from "./lib/example";
+  import { parseReadable } from "./lib/url/readable";
+  import { explainUnplaced, validateCalculation } from "./lib/solver/preflight";
   import FoldSection from "./components/FoldSection.svelte";
   import Icon from "./components/Icon.svelte";
   import Toast from "./components/Toast.svelte";
@@ -34,7 +36,7 @@
   import TopBar from "./components/TopBar.svelte";
   import Input from "./components/ui/Input.svelte";
   import Switch from "./components/ui/Switch.svelte";
-  import { t } from "./lib/i18n/index.svelte";
+  import { formatNumber, t } from "./lib/i18n/index.svelte";
 
   const views = [
     { id: "list", label: "app.view.list", icon: "list-view" },
@@ -167,6 +169,43 @@
     run.stop();
   }
 
+  function loadExample() {
+    const { panels, stock, edgeBands } = store.project;
+    if (
+      (panels.length || stock.length || edgeBands.length) &&
+      !window.confirm(t("welcome.confirm"))
+    )
+      return;
+    store.replaceProject(parseReadable(kitchenExample));
+    prefs.welcomed = true;
+    void calculate();
+  }
+  const kerfWarning = $derived.by(() => {
+    const {
+      options: { kerf },
+      settings: { unitsPerMeter, decimals },
+    } = store.project;
+    const mm = (kerf * 1000) / unitsPerMeter;
+    if (!mm || (mm >= 1 && mm <= 10)) return null;
+    const next = Number((mm < 1 ? kerf * 10 : kerf / 10).toPrecision(15));
+    const number = (value: number) =>
+      formatNumber(value, {
+        maximumFractionDigits: Math.max(
+          decimals,
+          3,
+          Math.min(15, 1 - Math.floor(Math.log10(value))),
+        ),
+      });
+    const suggested = number((next * 1000) / unitsPerMeter);
+    return {
+      next,
+      suggested,
+      text: t(mm < 1 ? "kerf.thin" : "kerf.thick", {
+        value: number(mm),
+        suggested,
+      }),
+    };
+  });
   async function calculate() {
     cancel();
     feedback = null;
@@ -176,7 +215,7 @@
     let hasSolution = false;
     let current: SolverRun | undefined;
     try {
-      validateCalculation(input);
+      const issues = validateCalculation(input);
       initialLength = undefined;
       progress = { pct: 0, sinceImprovementMs: 0, cutLength: 0 };
       current = solve(input, {
@@ -199,7 +238,7 @@
       store.ui.view = "drawing";
       const best = await current.result;
       if (run === current && isCurrent() && best?.unplaced.length && !stopping)
-        notify(t("app.unplaced"), true);
+        notify(explainUnplaced(input, best.unplaced, issues), true);
     } catch (error) {
       if (run === current && isCurrent())
         notify(
@@ -341,7 +380,7 @@
   />{/if}
 {#if settingsOpen}<SettingsModal close={() => (settingsOpen = false)} />{/if}
 {#if !prefs.welcomed}
-  <WelcomeModal close={() => (prefs.welcomed = true)} />
+  <WelcomeModal {loadExample} close={() => (prefs.welcomed = true)} />
 {/if}
 
 {#snippet title()}
@@ -396,6 +435,7 @@
       </div>{/if}
     <PieceGrid
       table="panels"
+      {loadExample}
       bind:this={panelGrid}
       {locked}
       title={t("grid.panels")}
@@ -434,6 +474,19 @@
             onchange={(event) => updateKerf(event.currentTarget)}
           />
         </label>
+        {#if kerfWarning}
+          {@const warning = kerfWarning}
+          <div class="kerf-warning">
+            <span>{warning.text}</span>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={locked}
+              onclick={() => store.updateOptions({ kerf: warning.next })}
+              >{t("kerf.use", { suggested: warning.suggested })}</Button
+            >
+          </div>
+        {/if}
         {#each optionLabels as { key, label } (key)}
           <div class="option">
             <span>{t(label)}</span>
@@ -634,6 +687,21 @@
 
   .option + .option {
     border-top: 1px solid var(--border);
+  }
+
+  .kerf-warning {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--sp-4);
+    color: var(--warning);
+    font-size: var(--text-xs);
+  }
+
+  .kerf-warning span {
+    flex: 1 1 16rem;
+    overflow-wrap: anywhere;
   }
 
   .option :global(.kerf) {

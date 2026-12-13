@@ -12,8 +12,6 @@ export const pt: Messages = {
   "app.option.grain": "Direção do veio",
   "app.options": "Opções",
   "app.kerf": "Espessura do disco",
-  "app.unplaced":
-    "O estoque não cobre todos os painéis. Confira as peças não colocadas no resultado.",
   "app.solveFailed": "Não foi possível calcular o plano.",
   "app.stale": "O plano não corresponde aos dados atuais",
   "app.recalculate": "Recalcular",
@@ -84,7 +82,36 @@ export const pt: Messages = {
   "welcome.local.title": "Fica salvo só neste navegador.",
   "welcome.local.text":
     "Seus cortes ficam em <em>Meus cortes</em>, mas se perdem se você apagar os dados do navegador. Baixe um backup de vez em quando.",
-  "welcome.ok": "Entendi",
+  "welcome.ok": "Começar vazio",
+  "welcome.try": "Testar um exemplo",
+  "welcome.confirm": "Substituir o projeto pelo exemplo de cozinha?",
+  "grid.empty": "Adicione peças com +.",
+  "grid.example": "Carregar um exemplo",
+  "grid.length": "Comprimento",
+  "grid.width": "Largura",
+  "settings.convert": "Converter também as medidas das peças e chapas",
+  "settings.convertHelp": "Desative se as medidas já estiverem na nova unidade",
+  "settings.custom": "unidade personalizada",
+  "kerf.thin":
+    "{value} mm é muito fino para um disco. Quis dizer {suggested} mm?",
+  "kerf.thick":
+    "{value} mm é muito grosso para um disco. Quis dizer {suggested} mm?",
+  "kerf.use": "Usar {suggested}",
+  "missing.none": "Sem material",
+  "missing.size":
+    "A peça «{name}» ({size}) não cabe em nenhuma chapa{material}.",
+  "missing.material": " de «{name}»",
+  "missing.multiple":
+    "{n} peças de {names} sem chapas compatíveis. Adicione chapas ou altere os materiais.",
+  "missing.stock": {
+    one: "{n} peça de {names} sem chapa compatível. Adicione uma chapa ou altere o material.",
+    other:
+      "{n} peças de {names} sem chapas compatíveis. Adicione chapas ou altere o material.",
+  },
+  "missing.short": {
+    one: "Falta {n} peça. Adicione chapas ou aumente a quantidade.",
+    other: "Faltam {n} peças. Adicione chapas ou aumente a quantidade.",
+  },
   "common.cancel": "Cancelar",
   "common.accept": "Aceitar",
   "settings.side.top": "Superior",

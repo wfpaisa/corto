@@ -93,6 +93,15 @@ describe("enlace compacto", () => {
 });
 
 describe("enlace legible", () => {
+  it("conserva las piezas en orden cuando se repite p", () => {
+    const project = parseReadable("#p=10x10x1&p=20x20x2&s=100x100x1");
+    expect(project.panels).toMatchObject([
+      { length: 10, width: 10, qty: 1 },
+      { length: 20, width: 20, qty: 2 },
+    ]);
+    expect(project.stock).toHaveLength(1);
+  });
+
   it("conserva los datos de la gramática y sus referencias entre filas", () => {
     const complete = completeProject();
     const hash = toReadable(complete);

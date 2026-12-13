@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { withUnit } from "$lib/dimensions";
+  import { unitSymbol, withUnit } from "$lib/dimensions";
   import { untrack } from "svelte";
   import { readNumber } from "$lib/model";
   import { store } from "$lib/store.svelte";
@@ -36,6 +36,7 @@
   let seconds = $state(String(current.timeLimitSec));
   let edgeDeduct = $state(current.edgeDeduct);
   let overhang = $state(String(current.edgeOverhang));
+  let convertRows = $state(true);
   let perMeter = $state(String(current.unitsPerMeter));
   let trim = $state({
     top: String(current.trim.top),
@@ -67,18 +68,21 @@
   function save(event: SubmitEvent) {
     event.preventDefault();
     if (!valid) return;
-    store.updateSettings({
-      decimals: Number(decimals) as typeof current.decimals,
-      dimOrder: order,
-      priority,
-      maxStages: maxStages === "" ? null : Number(maxStages),
-      minOffcut: min,
-      trim: { ...sides },
-      timeLimitSec: time,
-      edgeDeduct,
-      edgeOverhang: over,
-      unitsPerMeter: meter,
-    });
+    store.updateSettings(
+      {
+        decimals: Number(decimals) as typeof current.decimals,
+        dimOrder: order,
+        priority,
+        maxStages: maxStages === "" ? null : Number(maxStages),
+        minOffcut: min,
+        trim: { ...sides },
+        timeLimitSec: time,
+        edgeDeduct,
+        edgeOverhang: over,
+        unitsPerMeter: meter,
+      },
+      convertRows,
+    );
     close();
   }
 </script>
@@ -150,7 +154,7 @@
 
     {@render label(
       "offcut",
-      withUnit(t("settings.offcut"), meter),
+      withUnit(t("settings.offcut"), current.unitsPerMeter),
       t("settings.offcut.help"),
     )}
     <Input
@@ -162,7 +166,7 @@
 
     <fieldset>
       <legend
-        >{withUnit(t("settings.trim"), meter)}
+        >{withUnit(t("settings.trim"), current.unitsPerMeter)}
         <InfoTip text={t("settings.trim.help")} /></legend
       >
       <div class="edge-fields">
@@ -191,7 +195,7 @@
 
     {@render label(
       "overhang",
-      withUnit(t("settings.overhang"), meter),
+      withUnit(t("settings.overhang"), current.unitsPerMeter),
       t("settings.overhang.help"),
     )}
     <Input
@@ -201,7 +205,13 @@
       aria-invalid={!nonnegative(over)}
     />
 
-    {@render label("meter", t("settings.meter"), t("settings.meter.help"))}
+    {@render label(
+      "meter",
+      t("settings.meter") +
+        " " +
+        (unitSymbol(meter) ? "= " + unitSymbol(meter) : t("settings.custom")),
+      t("settings.meter.help"),
+    )}
     <Input
       id={`${id}-meter`}
       inputmode="decimal"
@@ -209,6 +219,15 @@
       aria-invalid={!(Number.isFinite(meter) && meter > 0)}
     />
 
+    {#if meter !== current.unitsPerMeter && (store.project.panels.length || store.project.stock.length)}
+      <div class="conversion">
+        <Switch bind:checked={convertRows} ariaLabel={t("settings.convert")} />
+        <div>
+          {t("settings.convert")}<br /><small>{t("settings.convertHelp")}</small
+          >
+        </div>
+      </div>
+    {/if}
     {@render label("time", t("settings.time"), t("settings.time.help"))}
     <Input
       id={`${id}-time`}
@@ -232,6 +251,14 @@
 </Modal>
 
 <style>
+  .conversion {
+    grid-column: 1/-1;
+    display: flex;
+    gap: var(--sp-8);
+  }
+  .conversion small {
+    color: var(--text-muted);
+  }
   form {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -329,7 +356,7 @@
     fieldset {
       margin-block-end: var(--sp-6);
     }
-    form :global(input),
+    form :global(input:not([role="switch"])),
     form :global(select) {
       min-height: 44px;
     }

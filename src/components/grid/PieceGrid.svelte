@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends Stock">
+  import { withUnit } from "$lib/dimensions";
   import { tick } from "svelte";
   import {
     newId,
@@ -46,6 +47,7 @@
     createRow,
     update,
     notify,
+    loadExample,
     locked = false,
   }: {
     table: "panels" | "stock";
@@ -55,6 +57,7 @@
     columns: readonly Column[];
     createRow: () => T;
     update: (rows: T[], bands?: EdgeBand[]) => void;
+    loadExample?: () => void;
     locked?: boolean;
     notify: (message: string, error?: boolean, undoable?: boolean) => void;
   } = $props();
@@ -204,6 +207,14 @@
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
+  async function addRow() {
+    if (locked) return;
+    const at = { row: rows.length, col: 0 };
+    update([...rows, createRow()]);
+    await tick();
+    await startEdit(at);
+  }
+  const showExample = $derived(!rows.length && !!loadExample);
   async function startEdit(at: Cell, first?: string) {
     if (locked || (editor && matches(editor.at, at))) return;
     const field = columns[at.col];
@@ -660,7 +671,7 @@
       aria-label={title}
       aria-multiselectable="true"
       aria-readonly={locked}
-      aria-rowcount={rows.length + 2}
+      aria-rowcount={rows.length + 2 + Number(showExample)}
       aria-colcount={columns.length + 1}
       style:--row-buttons={rowButtons}
       onkeydown={gridKeys}
@@ -675,7 +686,13 @@
               role="columnheader"
               scope="col"
               aria-colindex={col + 1}
-              class:numeric={column.numeric}>{t(column.label)}</th
+              class:numeric={column.numeric}
+              >{column.key === "length" || column.key === "width"
+                ? withUnit(
+                    t(column.key === "length" ? "grid.length" : "grid.width"),
+                    store.project.settings.unitsPerMeter,
+                  )
+                : t(column.label)}</th
             >
           {/each}
           <th
@@ -689,9 +706,19 @@
         </tr>
       </thead>
       <tbody>
+        {#if showExample}
+          <tr aria-rowindex={2}
+            ><td class="example" colspan={columns.length + 1}
+              >{t("grid.empty")}
+              <button disabled={locked} onclick={loadExample}
+                >{t("grid.example")}</button
+              ></td
+            ></tr
+          >
+        {/if}
         {#each [...rows, undefined] as row, index (row?.id ?? null)}
           <tr
-            aria-rowindex={index + 2}
+            aria-rowindex={index + 2 + Number(showExample)}
             class:linked={row &&
               store.selection?.table === table &&
               store.selection.rowId === row.id}
@@ -747,6 +774,10 @@
                   }
                 }}
                 onclick={(event) => {
+                  if (!row && !editing) {
+                    void addRow();
+                    return;
+                  }
                   if (
                     event instanceof PointerEvent &&
                     event.pointerType === "touch"
@@ -982,6 +1013,20 @@
 {/if}
 
 <style>
+  td.example {
+    cursor: default;
+    white-space: normal;
+    color: var(--text-muted);
+    padding: var(--sp-8);
+  }
+  .example button {
+    background: none;
+    border: none;
+    color: var(--accent);
+    text-decoration: underline;
+    cursor: pointer;
+    font: inherit;
+  }
   .grid-scroll {
     overflow-x: auto;
     /* La tarjeta tiene esquinas redondeadas; sin esto las celdas las tapan. */

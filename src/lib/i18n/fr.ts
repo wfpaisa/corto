@@ -12,8 +12,6 @@ export const fr: Messages = {
   "app.option.grain": "Sens du fil",
   "app.options": "Options",
   "app.kerf": "Épaisseur de lame",
-  "app.unplaced":
-    "Le stock ne couvre pas tous les panneaux. Vérifiez les pièces non placées dans le résultat.",
   "app.solveFailed": "Impossible de calculer le plan.",
   "app.stale": "Le plan ne correspond pas aux données actuelles",
   "app.recalculate": "Recalculer",
@@ -85,7 +83,39 @@ export const fr: Messages = {
   "welcome.local.title": "Tout reste dans ce navigateur.",
   "welcome.local.text":
     "Vos découpes restent dans <em>Mes découpes</em>, mais elles sont perdues si vous effacez les données du navigateur. Téléchargez une sauvegarde de temps en temps.",
-  "welcome.ok": "Compris",
+  "welcome.ok": "Commencer à vide",
+  "welcome.try": "Essayer un exemple",
+  "welcome.confirm": "Remplacer le projet par l’exemple de cuisine ?",
+  "grid.empty": "Ajoutez des pièces avec +.",
+  "grid.example": "Charger un exemple",
+  "grid.length": "Longueur",
+  "grid.width": "Largeur",
+  "settings.convert":
+    "Convertir aussi les dimensions des pièces et des panneaux",
+  "settings.convertHelp":
+    "Désactivez si les mesures sont déjà dans la nouvelle unité",
+  "settings.custom": "unité personnalisée",
+  "kerf.thin":
+    "{value} mm est très fin pour une lame. Vouliez-vous dire {suggested} mm ?",
+  "kerf.thick":
+    "{value} mm est très épais pour une lame. Vouliez-vous dire {suggested} mm ?",
+  "kerf.use": "Utiliser {suggested}",
+  "missing.none": "Sans matériau",
+  "missing.size":
+    "La pièce « {name} » ({size}) ne tient sur aucun panneau{material}.",
+  "missing.material": " en « {name} »",
+  "missing.multiple":
+    "{n} pièces en {names} sans panneaux compatibles. Ajoutez des panneaux ou changez les matériaux.",
+  "missing.stock": {
+    one: "{n} pièce en {names} sans panneau compatible. Ajoutez un panneau ou changez de matériau.",
+    other:
+      "{n} pièces en {names} sans panneau compatible. Ajoutez des panneaux ou changez de matériau.",
+  },
+  "missing.short": {
+    one: "Il manque {n} pièce. Ajoutez des panneaux ou augmentez la quantité.",
+    other:
+      "Il manque {n} pièces. Ajoutez des panneaux ou augmentez la quantité.",
+  },
   "common.cancel": "Annuler",
   "common.accept": "Valider",
   "settings.side.top": "Haut",

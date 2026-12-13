@@ -317,3 +317,84 @@ Cada etapa termina con `pnpm check` en verde y un commit
   *Acepta*: pruebas de ida y vuelta, cortes y cotas. Playwright verifica los tres
   modos en 1440 × 900 y 390 × 844, con capturas en `docs/revision/girar-*.png`.
   Pasan `pnpm check` y `pnpm build`.
+- [x] **Etapa 9 — Comentarios de usuarios**. Corrige lo que reportó un usuario que
+  llegó desde Reddit. Todos los textos nuevos van en los 5 diccionarios
+  (`es`, `en`, `pt`, `fr`, `de`), y `es` es la referencia.
+
+  **9.1 Grosor del disco y unidades** (errores que se descubren en la sierra)
+  - `model.ts`: agrega `defaultKerf(unitsPerMeter)` = `0.003 * unitsPerMeter`
+    (3 mm en la unidad del proyecto, o sea 0,3 cm con la unidad por defecto).
+  - Al leer un proyecto (link legible, `#z=`, `.corto.json`, localStorage) que trae
+    `um` o `unitsPerMeter` pero no trae kerf, usa `defaultKerf(um)`, no 0.3.
+    `readable.ts` hoy deja 0.3 aunque llegue `um=1000`.
+  - **Modal de Ajustes**: si «Unidades por metro» cambia al guardar, multiplica por
+    `nuevo / anterior` todo lo que es longitud de ajuste: kerf, sobrante mínimo,
+    saneado (4 lados), sobresaliente de canto y grosor de cada canto
+    (`edgeBands[].thickness`). Esto se hace sin preguntar.
+    Si hay piezas o tableros, aparece bajo el campo un Switch «Convertir también
+    las medidas de piezas y tableros», encendido por defecto, con una ayuda corta:
+    «Apágalo si las medidas ya estaban escritas en la nueva unidad». Si está
+    encendido se escalan también `length` y `width` de piezas y tableros (y se
+    borra `cellText` de esos campos). Todo el cambio es una sola acción de deshacer.
+    La lógica de escalado va en una función pura `convertUnits(project, factor,
+    { rows })` en `lib/`, con pruebas.
+  - **Barra de opciones, campo Grosor de disco**: debajo o al lado, un aviso en
+    `--warning` cuando el kerf en mm (`kerf * 1000 / unitsPerMeter`) sea > 0 y < 1,
+    o > 10. Texto: «0,3 mm es muy fino para un disco. ¿Querías decir 3 mm?» con un
+    botón «Usar 3» que multiplica (o divide, si es > 10) por 10. Un kerf de 0 no
+    avisa. Usa el formato de número del proyecto y la unidad real.
+  - `public/llms.txt`: explica que si se da `um` sin `k`, el grosor por defecto
+    son 3 mm en esa unidad, y pide escribir siempre `k` en la misma unidad.
+
+  **9.2 Links con `p=` o `s=` repetidos**
+  - `readable.ts`: usa `params.getAll("p")` y `params.getAll("s")` y suma las
+    filas de todos, en orden. Para el resto de claves sigue valiendo la última.
+  - `llms.txt`: cambia la nota de claves repetidas: `p` y `s` repetidos se suman;
+    se recomienda igual una sola `p` con filas separadas por `;`.
+  - Pruebas: `#p=10x10x1&p=20x20x2&s=100x100x1` da 2 piezas y 1 tablero.
+
+  **9.3 Aviso de piezas sin colocar con la causa real**
+  - Antes de calcular (`preflight.ts`), con materiales activos, detecta los grupos
+    de piezas cuyo material no tiene ningún tablero activo. No bloquees el cálculo
+    si otros grupos sí tienen tablero; guarda la lista para el aviso.
+  - Detecta también piezas que no caben en ningún tablero de su material, ni
+    rotadas cuando la veta lo permite (cuenta saneado y kerf igual que el adapter).
+  - Al terminar, en lugar de `app.unplaced` genérico, muestra el primer motivo que
+    aplique, con números y nombres:
+    - «2 piezas son de «Roble», y no hay tableros de ese material. Agrega uno o
+      cambia el material.» (si hay varios materiales, los lista separados por coma)
+    - «La pieza «Puerta» (250 × 60) no cabe en ningún tablero de «MDF».»
+    - Si ninguno aplica: «No alcanzan los tableros: faltan N piezas. Agrega más
+      tableros o aumenta la cantidad.»
+  - Si ningún grupo tiene tablero, el error previo existente (`preflight.noStock`)
+    también nombra los materiales sin tablero.
+  - La lógica es una función pura (`explainUnplaced` o similar) con pruebas.
+
+  **9.4 Unidades visibles**
+  - **Tablas de Paneles y Stock**: los encabezados Largo y Ancho usan `withUnit`
+    («Largo (cm)»). Si la unidad no es conocida, quedan sin paréntesis.
+  - **Resumen** (pestañas Total y Tablero): áreas con «m²» (convertidas con
+    `unitsPerMeter`), longitudes de corte y de canto con «m», el resto de medidas
+    con la unidad del proyecto. Revisa que la impresión (`PrintReport`,
+    `PrintList`) use las mismas unidades.
+  - Ajustes: «Unidades por metro» muestra al lado la unidad detectada
+    («= mm», «= cm»…), o «unidad personalizada» si no se reconoce.
+
+  **9.5 Primera visita**
+  - **WelcomeModal**: segundo botón, principal, «Probar un ejemplo». Carga el
+    ejemplo «Cocina» de `llms.txt` (constante en `lib/`, no lee el archivo en
+    ejecución), cierra el modal, marca `prefs.welcomed` y lanza el cálculo. El
+    botón actual queda como secundario «Empezar vacío».
+  - **Tablas vacías**: cuando Paneles no tiene filas, muestra en el cuerpo de la
+    tabla un texto corto y un enlace-botón «Cargar un ejemplo» que hace lo mismo.
+    Si el proyecto actual tiene datos, cargar el ejemplo pide confirmación.
+  - **Fila «+» de PieceGrid**: un solo clic (o toque) crea la fila y entra a
+    editar la primera celda (Largo) con el cursor listo para escribir. Enter
+    sigue llevando a la siguiente celda como ahora. Vale igual para Stock.
+
+  *Acepta*: pruebas Vitest de `convertUnits`, kerf por defecto con `um`, `p=`
+  repetidos y `explainUnplaced`; Playwright (con `timeout`, en 1440 × 900 y
+  390 × 844) comprueba: «Probar un ejemplo» deja el plano calculado; un clic en
+  «+» deja un input enfocado; cambiar a 1000 unidades por metro convierte 0.3 en
+  3; encabezados con unidad. Capturas en `docs/revision/etapa9-*.png`. Pasan
+  `pnpm check` y `pnpm build`.

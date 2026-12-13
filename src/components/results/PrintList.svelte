@@ -1,6 +1,6 @@
 <script lang="ts">
   import { edgeSummary } from "$lib/edges";
-  import { measurementFormat } from "$lib/dimensions";
+  import { withUnit, measurementFormat } from "$lib/dimensions";
   import type { Project } from "$lib/model";
   import { t } from "$lib/i18n/index.svelte";
 
@@ -27,7 +27,7 @@
       <thead>
         <tr>
           <th>#</th>
-          <th>{t("print.size")}</th>
+          <th>{withUnit(t("print.size"), project.settings.unitsPerMeter)}</th>
           <th>{t("column.qty")}</th>
           {#if project.options.labels}<th>{t("column.label")}</th>{/if}
           {#if project.options.materials}<th>{t("column.material")}</th>{/if}
@@ -57,7 +57,7 @@
       <thead>
         <tr>
           <th>#</th>
-          <th>{t("print.size")}</th>
+          <th>{withUnit(t("print.size"), project.settings.unitsPerMeter)}</th>
           <th>{t("column.qty")}</th>
           {#if project.options.materials}<th>{t("column.material")}</th>{/if}
         </tr>

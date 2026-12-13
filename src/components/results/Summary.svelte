@@ -1,6 +1,6 @@
 <script lang="ts">
   import { prefs } from "$lib/prefs.svelte";
-  import { measurementFormat } from "$lib/dimensions";
+  import { unitSymbol, measurementFormat } from "$lib/dimensions";
   import type { Project } from "$lib/model";
   import type { layoutStats, ResultStats } from "$lib/stats";
   import Icon from "../Icon.svelte";
@@ -40,6 +40,15 @@
   const trimSides = ["top", "right", "bottom", "left"] as const;
   const format = $derived(measurementFormat(settings));
 
+  const unit = $derived(unitSymbol(project.settings.unitsPerMeter));
+  const suffix = $derived(unit ? " " + unit : "");
+  function metricValue(value: number, area = false) {
+    const converted = value / project.settings.unitsPerMeter ** (area ? 2 : 1);
+    return (
+      formatNumber(converted, { maximumFractionDigits: 2 }) +
+      (area ? " m²" : " m")
+    );
+  }
   const activeStats = $derived(
     tab === "Total" ? stats?.total : stats?.sheets[sheetIndex],
   );
@@ -61,7 +70,7 @@
       <dt>{t("summary.boards")}</dt>
       <dd>
         {#each value.boards as { length, width, count } (length + "×" + width)}
-          <span>{format.dimensions(length, width)} ×{count}</span>
+          <span>{format.dimensions(length, width)}{suffix} ×{count}</span>
         {:else}
           0
         {/each}
@@ -69,16 +78,16 @@
     </div>
     {@render metric(
       t("summary.panelArea"),
-      format.number(value.panelArea),
+      metricValue(value.panelArea, true),
       value.panelPercent,
     )}
     {@render metric(
       t("summary.offcutArea"),
-      format.number(value.offcutArea),
+      metricValue(value.offcutArea, true),
       value.offcutPercent,
     )}
     {@render metric(t("summary.cuts"), value.cutCount)}
-    {@render metric(t("summary.cutLength"), format.number(value.cutLength))}
+    {@render metric(t("summary.cutLength"), metricValue(value.cutLength))}
     {@render metric(t("summary.placed"), value.panelCount)}
     {@render metric(t("summary.offcuts"), value.offcutCount)}
     {#if value.unplacedCount}
@@ -95,12 +104,8 @@
             ></span>{band.name}
           </dt>
           <dd>
-            {format.number(band.total)}
-            <small
-              >{formatNumber(band.total / project.settings.unitsPerMeter, {
-                maximumFractionDigits: 2,
-              })} m · {tn("summary.strips", band.pieces)}</small
-            >
+            {metricValue(band.total)}
+            <small>· {tn("summary.strips", band.pieces)}</small>
           </dd>
         </div>
       {/each}
@@ -128,14 +133,17 @@
 
     {#if tab === "Ajustes"}
       <dl>
-        {@render metric(t("app.kerf"), format.number(project.options.kerf))}
+        {@render metric(
+          t("app.kerf"),
+          format.number(project.options.kerf) + suffix,
+        )}
         <div>
           <dt>{t("summary.trim")}</dt>
           <dd class="trim">
             {#each trimSides as side (side)}
               <span
                 >{t(`settings.side.${side}`)}
-                {format.number(project.settings.trim[side])}</span
+                {format.number(project.settings.trim[side]) + suffix}</span
               >
             {/each}
           </dd>
@@ -172,7 +180,7 @@
                 >{t("sheet.title", { n: index + 1 })} · {format.dimensions(
                   sheet.boards[0].length,
                   sheet.boards[0].width,
-                )}</option
+                )}{suffix}</option
               >
             {/each}
           </Select>
